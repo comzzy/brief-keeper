@@ -7,5 +7,6 @@ worktrees/
 state/
 runs/*
 !runs/shift.jsonl
+!runs/nightshift-state.json
 *.log
 .DS_Store
