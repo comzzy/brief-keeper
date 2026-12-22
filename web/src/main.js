@@ -60,23 +60,53 @@ function fillStatic(d) {
   });
 }
 
+// Build an element with a class and plain text (textContent, never innerHTML).
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined && text !== null) node.textContent = String(text);
+  return node;
+}
+
+// Build an external link whose label is set as plain text.
+function extLink(href, label) {
+  const a = el("a", null, label);
+  a.href = String(href ?? "");
+  a.target = "_blank";
+  a.rel = "noopener";
+  return a;
+}
+
+// Ticket rows are built with DOM nodes and textContent, so report data can
+// never be parsed as HTML.
 function renderTicket(d) {
   const pr = d.pullRequest;
+  const target = el("dd");
+  target.append(extLink(d.run.targetRepoUrl, d.run.targetRepo));
+  const pull = el("dd");
+  pull.append(extLink(pr.url, "#" + pr.number + " " + pr.title));
+  const approval = el("dd");
+  approval.append(el("span", "status warn", d.approvalInbox.status));
   const rows = [
-    ["Run", esc(d.run.runId)],
-    ["Date", esc(fmtDate(d.run.startedAt))],
-    ["Target", '<a href="' + esc(d.run.targetRepoUrl) + '" target="_blank" rel="noopener">' + esc(d.run.targetRepo) + "</a>"],
-    ["Started", esc(fmtTime(d.run.startedAt)) + " WAT"],
-    ["Finished", esc(fmtTime(d.run.finishedAt)) + " WAT"],
-    ["Duration", esc(d.run.duration)],
-    ["Model", esc(d.run.model.provider) + " / " + esc(d.run.model.model)],
-    ["Branch", esc(pr.branch)],
-    ["Commit", esc(short(pr.headSha))],
-    ["Pull request", '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + " " + esc(pr.title) + "</a>"],
-    ["Approval", '<span class="status warn">' + esc(d.approvalInbox.status) + "</span>"],
+    ["Run", el("dd", null, d.run.runId)],
+    ["Date", el("dd", null, fmtDate(d.run.startedAt))],
+    ["Target", target],
+    ["Started", el("dd", null, fmtTime(d.run.startedAt) + " WAT")],
+    ["Finished", el("dd", null, fmtTime(d.run.finishedAt) + " WAT")],
+    ["Duration", el("dd", null, d.run.duration)],
+    ["Model", el("dd", null, d.run.model.provider + " / " + d.run.model.model)],
+    ["Branch", el("dd", null, pr.branch)],
+    ["Commit", el("dd", null, short(pr.headSha))],
+    ["Pull request", pull],
+    ["Approval", approval],
   ];
-  // Labels are static; escape them too so every innerHTML value is sanitized.
-  $("#ticket-rows").innerHTML = rows.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>").join("");
+  const frag = document.createDocumentFragment();
+  for (const [k, dd] of rows) {
+    const row = el("div");
+    row.append(el("dt", null, k), dd);
+    frag.append(row);
+  }
+  $("#ticket-rows").replaceChildren(frag);
 }
 
 function renderMetrics(d) {
