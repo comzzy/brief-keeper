@@ -1,13 +1,13 @@
 {
   "schema": "brief-keeper.nightshift-state/1",
   "runId": "bk-shift-20261222",
-  "status": "running",
+  "status": "completed",
   "startedAt": "2026-12-22T10:13:04.410Z",
   "targetEndAt": "2026-12-22T16:33:04.410Z",
   "earliestCompletionAt": "2026-12-22T16:28:04.410Z",
   "intervalMinutes": 20,
   "cyclesCompleted": 19,
-  "nextCycleAt": "2026-12-22T16:43:42.426Z",
+  "nextCycleAt": null,
   "lastCycleAt": "2026-12-22T16:42:42.426Z",
   "lastCycleSummary": {
     "cycle": 19,
@@ -195,6 +195,15 @@
       "sha": "f0c4acdf95e9fbac4e234c51fdb77939b3fa3b67",
       "error": null,
       "remoteSha": "f0c4acdf95e9fbac4e234c51fdb77939b3fa3b67"
+    },
+    {
+      "at": "2026-12-22T16:42:42.434Z",
+      "message": "chore(nightshift): bk-shift-20261222 cycle 19 log and checkpoint",
+      "committed": true,
+      "pushed": true,
+      "sha": "27f453f48a69efcd191fad16166dd1c410ba4815",
+      "error": null,
+      "remoteSha": "27f453f48a69efcd191fad16166dd1c410ba4815"
     }
   ],
   "errors": [],
@@ -7594,8 +7603,9 @@
       "status": "completed"
     }
   ],
-  "updatedAt": "2026-12-22T16:42:42.426Z",
-  "elapsedMinutes": 389.6,
+  "updatedAt": "2026-12-22T16:42:45.198Z",
+  "elapsedMinutes": 389.7,
   "pid": 206980,
-  "currentCycle": null
+  "currentCycle": null,
+  "finishedAt": "2026-12-22T16:42:45.194Z"
 }
