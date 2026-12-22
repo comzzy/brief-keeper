@@ -139,6 +139,7 @@ Continuous mode automatically resumes any interrupted checkpoint in `state/crash
 
 **What would help for long unattended runs**
 - We still added a second check after each Tirion run: a `git diff` against the allowlist that reverts anything out of scope. A built-in summary listing which tool calls the hook blocked would let us trust the hook on its own and skip that extra check.
+- Following the Tirion team's tip that `--format jsonl` exposes `denied_by: "hook"`, we added `extractHookDenials` in `src/tirion-guard.mjs` to list hook-blocked tool calls from that stream for the audit trail, while keeping the post-run `git diff` allowlist guard as a second layer; surfacing hook denials directly in `--format result-json` would still be handy.
 - A native dry-run mode that runs the hooks and reports what *would* be edited, without writing files, would make it much easier to test hook boundaries before a night shift.
 - Clearer, documented exit codes for "hook blocked a tool", "model stopped early" and "provider error" would make overnight logs easier to triage automatically.
 

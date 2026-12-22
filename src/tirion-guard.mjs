@@ -280,3 +280,115 @@ export function evaluateToolGuard(payload, allowedFiles = DEFAULT_ALLOWED_FILES)
   }
   return { allowed: true, exitCode: 0, reason: "Allowed" };
 }
+
+/** Nested containers inside a JSONL event that may carry the denial marker. */
+const DENIAL_CONTAINER_KEYS = ["result", "tool_result", "toolResult", "event", "data", "payload"];
+
+/** Tool-input keys that identify the file or command a tool call targeted. */
+const TARGET_KEYS = ["file_path", "filePath", "path", "target", "notebook_path", "command"];
+
+/** Returns the first non-empty string among the candidates, or an empty string. */
+function firstNonEmptyString(...candidates) {
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim() !== "") {
+      return candidate.trim();
+    }
+  }
+  return "";
+}
+
+/**
+ * Finds the object carrying denied_by === "hook" within one parsed event,
+ * looking at the top level and inside common nested containers (one extra
+ * level deep, so event.result or result.tool_result are covered).
+ */
+function findHookDenial(event, depth = 0) {
+  if (!isPlainObject(event)) {
+    return null;
+  }
+  if (event.denied_by === "hook") {
+    return event;
+  }
+  if (depth >= 2) {
+    return null;
+  }
+  for (const key of DENIAL_CONTAINER_KEYS) {
+    const nested = findHookDenial(event[key], depth + 1);
+    if (nested !== null) {
+      return nested;
+    }
+  }
+  return null;
+}
+
+/** Collects the event and its nested containers, outermost first. */
+function collectScopes(event, depth = 0, scopes = []) {
+  if (!isPlainObject(event)) {
+    return scopes;
+  }
+  scopes.push(event);
+  if (depth < 2) {
+    for (const key of DENIAL_CONTAINER_KEYS) {
+      collectScopes(event[key], depth + 1, scopes);
+    }
+  }
+  return scopes;
+}
+
+/** Reads a target path or command from a scope or its tool input. */
+function targetFromScope(scope) {
+  const direct = firstNonEmptyString(...TARGET_KEYS.map((key) => scope[key]));
+  if (direct !== "") {
+    return direct;
+  }
+  for (const key of ["tool_input", "input", "arguments"]) {
+    const input = scope[key];
+    if (isPlainObject(input)) {
+      const nested = firstNonEmptyString(...TARGET_KEYS.map((name) => input[name]));
+      if (nested !== "") {
+        return nested;
+      }
+    }
+  }
+  return "";
+}
+
+/**
+ * Extracts tool calls that a Tirion PreToolUse hook denied from the
+ * newline-delimited JSON stream printed by "tirion --format jsonl".
+ *
+ * Blank lines and lines that are not JSON objects are ignored. An event
+ * counts as a hook denial when denied_by === "hook" at the top level or
+ * nested under result, tool_result, event, data or payload.
+ *
+ * @param {string} jsonlText Raw "--format jsonl" output.
+ * @returns {{ tool: string, target: string, reason: string, raw: object }[]} Hook denials in stream order.
+ */
+export function extractHookDenials(jsonlText) {
+  const denials = [];
+  for (const line of (typeof jsonlText === "string" ? jsonlText : "").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (trimmed === "") {
+      continue;
+    }
+    let event;
+    try {
+      event = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const denial = findHookDenial(event);
+    if (denial === null) {
+      continue;
+    }
+    const scopes = [denial, ...collectScopes(event).filter((scope) => scope !== denial)];
+    const pick = (keys) => firstNonEmptyString(...scopes.flatMap((scope) => keys.map((key) => scope[key])));
+    denials.push({
+      tool: pick(["tool_name", "toolName", "tool", "name"]),
+      target: firstNonEmptyString(...scopes.map((scope) => targetFromScope(scope))),
+      reason: pick(["reason", "denial_reason", "message", "error", "detail"]),
+      raw: event,
+    });
+  }
+  return denials;
+}

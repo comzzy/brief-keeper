@@ -777,6 +777,60 @@ function buildPrBody({ repo, branch, findingKey, fix, verify }) {
   ].join("\n");
 }
 
+/**
+ * Looks up an already-open pull request for a deterministic head branch.
+ *
+ * Closes the crash window between `gh pr create` and the idempotency-journal
+ * write: if SIGKILL landed in between, GitHub already holds the PR for this
+ * branch even though the local journal does not. A failed or unparseable
+ * lookup returns null so the caller falls back to `gh pr create`.
+ *
+ * @param {{ repo: string, branch: string, run?: Function }} options Repository,
+ *   head branch and optional process runner (injectable for tests).
+ * @returns {{ url: string, title: string } | null} The first open PR for the branch, or null.
+ */
+export function findExistingOpenPr({ repo, branch, run = runProcess } = {}) {
+  if (typeof repo !== "string" || repo.trim() === "" || typeof branch !== "string" || branch.trim() === "") {
+    return null;
+  }
+  let listed;
+  try {
+    listed = run("gh", ["pr", "list", "--repo", repo, "--head", branch, "--state", "open", "--json", "url,title"], {
+      timeoutMs: GIT_TIMEOUT_MS,
+    });
+  } catch {
+    return null;
+  }
+  if (!isRecord(listed) || listed.ok !== true || typeof listed.stdout !== "string") {
+    return null;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(listed.stdout);
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(parsed)) {
+    return null;
+  }
+  const match = parsed.find((item) => isRecord(item) && typeof item.url === "string" && item.url.trim() !== "");
+  if (match === undefined) {
+    return null;
+  }
+  return { url: match.url.trim(), title: typeof match.title === "string" ? match.title : "" };
+}
+
+/**
+ * Queues a pull request in the approval inbox unless it is already queued,
+ * returning the existing or newly created inbox entry.
+ */
+function queueApprovalOnce(inbox, item) {
+  const queued = inbox
+    .list()
+    .find((entry) => entry.findingKey === item.findingKey || (entry.prUrl === item.prUrl && entry.branch === item.branch));
+  return queued ?? inbox.enqueue(item);
+}
+
 /** Creates the open_pr_and_queue tool: idempotent push, PR and approval queue. */
 function createOpenPrAndQueueTool(resolved) {
   return tool({
@@ -809,6 +863,38 @@ function createOpenPrAndQueueTool(resolved) {
           ? scout.repoDir
           : join(resolved.workDir, "sandboxes", resolved.repo.replace(/[^A-Za-z0-9._-]+/g, "-"));
       runProcessOrThrow("git", ["push", "-u", "origin", branch], { cwd: repoDir, timeoutMs: CLONE_TIMEOUT_MS }, `git push -u origin ${branch}`);
+      const inbox = new ApprovalInbox(join(resolved.workDir, "state", "approval-inbox.json"));
+      const existingOpen = findExistingOpenPr({ repo: resolved.repo, branch });
+      if (existingOpen !== null) {
+        const adopted = {
+          repo: resolved.repo,
+          branch,
+          findingKey,
+          findingHash,
+          prUrl: existingOpen.url,
+          title: existingOpen.title !== "" ? existingOpen.title : PR_TITLE,
+          createdAt: nowIso(),
+          reconciledFromGitHub: true,
+        };
+        journal.record(findingKey, adopted);
+        const adoptedApproval = queueApprovalOnce(inbox, {
+          kind: "brief-keeper-pr",
+          repo: resolved.repo,
+          branch,
+          findingKey,
+          prUrl: existingOpen.url,
+          status: "awaiting_human_review",
+        });
+        addRunContextList(
+          resolved.workDir,
+          resolved.runId,
+          "idempotentReplays",
+          `${findingKey} on ${branch} reconciled from existing open pull request ${existingOpen.url} on GitHub (journal missed it, likely a crash between gh pr create and the journal write); pull request was not duplicated`,
+        );
+        const adoptedResult = { ...adopted, approvalId: adoptedApproval.id, approvalStatus: adoptedApproval.status };
+        saveStepEvidence(resolved.workDir, resolved.runId, STEP_IDS.pr, adoptedResult);
+        return adoptedResult;
+      }
       const body = buildPrBody({ repo: resolved.repo, branch, findingKey, fix, verify });
       const created = runProcess(
         "gh",
@@ -821,8 +907,7 @@ function createOpenPrAndQueueTool(resolved) {
       const prUrl = extractUrl(created.stdout) || extractUrl(created.stderr);
       const prResult = { repo: resolved.repo, branch, findingKey, findingHash, prUrl, title: PR_TITLE, createdAt: nowIso() };
       journal.record(findingKey, prResult);
-      const inbox = new ApprovalInbox(join(resolved.workDir, "state", "approval-inbox.json"));
-      const approval = inbox.enqueue({
+      const approval = queueApprovalOnce(inbox, {
         kind: "brief-keeper-pr",
         repo: resolved.repo,
         branch,
