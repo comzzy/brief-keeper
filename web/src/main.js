@@ -72,7 +72,7 @@ function renderTicket(d) {
     ["Model", esc(d.run.model.provider) + " / " + esc(d.run.model.model)],
     ["Branch", esc(pr.branch)],
     ["Commit", esc(short(pr.headSha))],
-    ["Pull request", '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + pr.number + " " + esc(pr.title) + "</a>"],
+    ["Pull request", '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + " " + esc(pr.title) + "</a>"],
     ["Approval", '<span class="status warn">' + esc(d.approvalInbox.status) + "</span>"],
   ];
   // Labels are static; escape them too so every innerHTML value is sanitized.
