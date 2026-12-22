@@ -92,18 +92,19 @@
           <form class="scan-form" id="scan-form" novalidate>
             <label class="mono scan-label" for="scan-repo">Public GitHub repository</label>
             <div class="scan-row">
-              <div class="scan-input-wrap mono"><span class="scan-prefix" aria-hidden="true">github.com/</span><input class="scan-input mono" id="scan-repo" name="repo" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repo" value="comzzy/gitlab" /></div>
+              <div class="scan-input-wrap mono"><span class="scan-prefix" aria-hidden="true">github.com/</span><input class="scan-input mono" id="scan-repo" name="repo" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repo" /></div>
               <button class="btn btn-solid scan-btn" id="scan-run" type="submit">Run live scan</button>
             </div>
             <div class="scan-chips mono" aria-label="Quick try">
               <span class="scan-chips-label">Try:</span>
               <button class="chip" type="button" data-repo="comzzy/gitlab">comzzy/gitlab</button>
-              <button class="chip" type="button" data-repo="comzzy/brief-keeper">comzzy/brief-keeper</button>
-              <button class="chip" type="button" data-repo="comzzy/gitlab" data-ref="brief-keeper/fix-d620127662">comzzy/gitlab @ fix branch</button>
+              <button class="chip" type="button" data-repo="semantic-release/gitlab">semantic-release/gitlab</button>
+              <button class="chip" type="button" data-repo="anthropics/claude-code">anthropics/claude-code</button>
+              <button class="chip" type="button" data-repo="future-agi/omega">future-agi/omega</button>
             </div>
           </form>
           <div class="scan-result" id="scan-result" aria-live="polite">
-            <p class="scan-empty mono">Enter a public repository and run a live scan. Nothing is executed on the target: commands are only classified as safe or skipped_unsafe.</p>
+            <p class="scan-empty mono">Paste any public GitHub repository (<span class="nowrap">owner/repo</span>) to run a live <span class="nowrap">AGENTS.md</span> / <span class="nowrap">CLAUDE.md</span> / <span class="nowrap">CONTRIBUTING.md</span> drift scan. Nothing is executed on the target: commands are only classified as safe or skipped_unsafe.</p>
           </div>
         </div>
       </section>
