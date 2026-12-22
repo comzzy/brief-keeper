@@ -6,10 +6,15 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-test("web API checker copy is byte-identical to src/checker.mjs (no duplication drift)", () => {
+test("src/checker.mjs re-exports the single checker implementation in web/api/_lib (no duplicated code)", async () => {
   const source = fs.readFileSync(path.join(root, "src/checker.mjs"), "utf8");
-  const copy = fs.readFileSync(path.join(root, "web/api/_lib/checker.mjs"), "utf8");
-  assert.equal(copy, source);
+  assert.match(source, /export \* from "\.\.\/web\/api\/_lib\/checker\.mjs";/);
+  const cli = await import("../src/checker.mjs");
+  const api = await import("../web/api/_lib/checker.mjs");
+  for (const name of ["parseInstructionClaims", "compareClaimsWithRepo", "isCommandSafe", "runDeterministicCheck"]) {
+    assert.equal(typeof api[name], "function", name);
+    assert.equal(cli[name], api[name], name + " must be the same implementation");
+  }
 });
 
 test("web API scan route uses the shared checker copy", () => {

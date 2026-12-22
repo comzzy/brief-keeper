@@ -75,16 +75,17 @@ function renderTicket(d) {
     ["Pull request", '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + pr.number + " " + esc(pr.title) + "</a>"],
     ["Approval", '<span class="status warn">' + esc(d.approvalInbox.status) + "</span>"],
   ];
-  $("#ticket-rows").innerHTML = rows.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("");
+  // Labels are static; escape them too so every innerHTML value is sanitized.
+  $("#ticket-rows").innerHTML = rows.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + v + "</dd></div>").join("");
 }
 
 function renderMetrics(d) {
   const c = d.verify.comparison;
   const items = [
-    [c.findingsBefore + ' <small>→ ' + c.findingsAfter + "</small>", "Drift findings in AGENTS.md, before → after"],
-    [c.failedCommandsBefore + ' <small>→ ' + c.failedCommandsAfter + "</small>", "Failing documented commands, before → after"],
+    [esc(c.findingsBefore) + ' <small>→ ' + esc(c.findingsAfter) + "</small>", "Drift findings in AGENTS.md, before → after"],
+    [esc(c.failedCommandsBefore) + ' <small>→ ' + esc(c.failedCommandsAfter) + "</small>", "Failing documented commands, before → after"],
     ["1 <small>PR</small>", "Opened, 0 duplicates after crash and resume"],
-    [d.project.tests.passed + "<small>/" + d.project.tests.total + "</small>", "Unit tests passing · " + d.project.coverage.lines + "% line coverage"],
+    [esc(d.project.tests.passed) + "<small>/" + esc(d.project.tests.total) + "</small>", "Unit tests passing · " + esc(d.project.coverage.lines) + "% line coverage"],
   ];
   $("#metrics").innerHTML = items
     .map(([v, l]) => '<li><div class="metric-value">' + v + '</div><div class="metric-label">' + esc(l) + "</div></li>")
@@ -680,8 +681,8 @@ async function refreshLiveStatus() {
 }
 
 function setupLiveStatus() {
-  $("#live-refresh").addEventListener("click", () => { refreshLiveStatus(); });
-  refreshLiveStatus();
+  $("#live-refresh").addEventListener("click", () => { void refreshLiveStatus(); });
+  void refreshLiveStatus();
 }
 
 const SEV_CLASS = { high: "bad", medium: "warn", low: "neutral" };
@@ -764,11 +765,11 @@ async function runScan(repo, ref) {
 function setupScanner() {
   $("#scan-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    runScan($("#scan-repo").value);
+    void runScan($("#scan-repo").value);
   });
   $$(".chip").forEach((chip) => chip.addEventListener("click", () => {
     $("#scan-repo").value = chip.dataset.repo;
-    runScan(chip.dataset.repo, chip.dataset.ref);
+    void runScan(chip.dataset.repo, chip.dataset.ref);
   }));
 }
 

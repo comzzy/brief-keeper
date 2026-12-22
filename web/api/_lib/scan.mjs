@@ -4,8 +4,8 @@
  * Fetches the repository tree and instruction files through GitHub's public
  * REST API, materializes them in a temporary directory, and runs Brief
  * Keeper's own checker (parseInstructionClaims, compareClaimsWithRepo,
- * isCommandSafe) from ./checker.mjs, which is a byte-identical copy of
- * src/checker.mjs verified by test/web-api.test.mjs. Documented commands are
+ * isCommandSafe) from ./checker.mjs, the single checker
+ * implementation, which src/checker.mjs re-exports (verified by test/web-api.test.mjs). Documented commands are
  * classified but never executed on the server.
  */
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";

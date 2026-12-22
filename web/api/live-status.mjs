@@ -135,7 +135,36 @@ async function readSonar() {
       return { status: "unavailable", projectKey, note: "SonarQube Cloud returned HTTP " + response.status + "." };
     }
     const body = await response.json();
-    return { status: body?.projectStatus?.status ?? "unknown", projectKey };
+    const projectStatus = body?.projectStatus ?? {};
+    const result = {
+      status: projectStatus.status ?? "unknown",
+      projectKey,
+      url: "https://sonarcloud.io/project/overview?id=" + encodeURIComponent(projectKey),
+      conditions: Array.isArray(projectStatus.conditions)
+        ? projectStatus.conditions.map((c) => ({ metric: c.metricKey, status: c.status, comparator: c.comparator, errorThreshold: c.errorThreshold, actualValue: c.actualValue }))
+        : [],
+      metrics: null,
+    };
+    try {
+      const metricsParams = new URLSearchParams({
+        component: projectKey,
+        metricKeys: "alert_status,bugs,vulnerabilities,security_hotspots,code_smells,coverage,duplicated_lines_density,ncloc,reliability_rating,security_rating,sqale_rating",
+      });
+      const metricsResponse = await fetch("https://sonarcloud.io/api/measures/component?" + metricsParams.toString(), {
+        headers,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (metricsResponse.ok) {
+        const metricsBody = await metricsResponse.json();
+        const measures = metricsBody?.component?.measures;
+        if (Array.isArray(measures)) {
+          result.metrics = Object.fromEntries(measures.map((m) => [m.metric, m.value ?? m.periods?.[0]?.value ?? null]));
+        }
+      }
+    } catch {
+      // Metrics are supplementary; the quality gate status is still returned.
+    }
+    return result;
   } catch {
     return { status: "unavailable", projectKey, note: "Could not reach SonarQube Cloud." };
   }
