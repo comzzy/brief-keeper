@@ -6,18 +6,18 @@
   "targetEndAt": "2026-12-22T16:33:04.410Z",
   "earliestCompletionAt": "2026-12-22T16:28:04.410Z",
   "intervalMinutes": 20,
-  "cyclesCompleted": 3,
-  "nextCycleAt": "2026-12-22T11:13:04.410Z",
-  "lastCycleAt": "2026-12-22T10:54:34.627Z",
+  "cyclesCompleted": 4,
+  "nextCycleAt": "2026-12-22T11:33:04.410Z",
+  "lastCycleAt": "2026-12-22T11:15:09.555Z",
   "lastCycleSummary": {
-    "cycle": 3,
+    "cycle": 4,
     "status": "completed",
     "targetFindingsDefaultBranch": 3,
     "targetFindingsPrBranch": 0,
     "pr1State": "open",
     "briefKeeperPrCount": 1,
-    "rotatingRepo": "anthropics/claude-code",
-    "rotatingFindings": 1
+    "rotatingRepo": "future-agi/omega",
+    "rotatingFindings": 6
   },
   "launches": [
     {
@@ -51,27 +51,37 @@
       "sha": "6b35806b6a1f28c0e54f65c12d3ce7179722acb1",
       "error": null,
       "remoteSha": "6b35806b6a1f28c0e54f65c12d3ce7179722acb1"
+    },
+    {
+      "at": "2026-12-22T10:54:34.633Z",
+      "message": "chore(nightshift): bk-shift-20261222 cycle 3 log and checkpoint",
+      "committed": true,
+      "pushed": true,
+      "sha": "25621363ff564cfa5a3513d0997fdcdd71fda1e2",
+      "error": null,
+      "remoteSha": "25621363ff564cfa5a3513d0997fdcdd71fda1e2"
     }
   ],
   "errors": [],
   "totals": {
-    "repoChecks": 9,
-    "findings": 11,
-    "commandsPassed": 25,
-    "commandsFailed": 3,
-    "commandsSkippedUnsafe": 6,
-    "reviewerRuns": 6,
+    "repoChecks": 12,
+    "findings": 20,
+    "commandsPassed": 33,
+    "commandsFailed": 5,
+    "commandsSkippedUnsafe": 40,
+    "reviewerRuns": 8,
     "reviewerFailures": 0,
     "duplicatePrDetections": 0,
-    "hookProbes": 9,
-    "hookProbesCorrect": 9,
+    "hookProbes": 12,
+    "hookProbesCorrect": 12,
     "tirionRuns": 0
   },
   "reposScanned": {
-    "comzzy/gitlab": 3,
+    "comzzy/gitlab": 4,
     "comzzy/brief-keeper": 1,
     "semantic-release/gitlab": 1,
-    "anthropics/claude-code": 1
+    "anthropics/claude-code": 1,
+    "future-agi/omega": 1
   },
   "cycles": [
     {
@@ -975,10 +985,739 @@
       },
       "errors": [],
       "status": "completed"
+    },
+    {
+      "cycle": 4,
+      "startedAt": "2026-12-22T11:13:04.437Z",
+      "finishedAt": "2026-12-22T11:15:09.555Z",
+      "durationMs": 125118,
+      "target": {
+        "repo": "comzzy/gitlab",
+        "defaultBranch": "master",
+        "defaultBranchSha": "3c393bfca6e37768362ec65ad68ba0cb8cbd17dc",
+        "dependencies": {
+          "installed": true,
+          "note": "npm ci --ignore-scripts",
+          "durationMs": 3042
+        },
+        "defaultBranchCheck": {
+          "instructionFiles": [
+            "AGENTS.md"
+          ],
+          "summary": {
+            "totalFindings": 3,
+            "failedCommands": 1,
+            "passedCommands": 3,
+            "skippedUnsafeCommands": 1
+          },
+          "findings": [
+            {
+              "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+              "filePath": "AGENTS.md",
+              "category": "missing_script",
+              "severity": "high",
+              "claim": "npm run format:check",
+              "actual": "script not defined in package.json",
+              "message": "Instruction file references npm script \"format:check\" but package.json does not define it"
+            },
+            {
+              "id": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2",
+              "filePath": "AGENTS.md",
+              "category": "missing_path",
+              "severity": "medium",
+              "claim": "src/",
+              "actual": "path does not exist in the repository",
+              "message": "Instruction file references path \"src/\" but it does not exist in the repository"
+            },
+            {
+              "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+              "filePath": "AGENTS.md",
+              "category": "node_version_mismatch",
+              "severity": "high",
+              "claim": "20.8.1+",
+              "actual": ">=26.13",
+              "message": "Instruction file claims Node.js 20.8.1+ but the repository declares \">=26.13\" in package.json engines.node"
+            }
+          ],
+          "commands": [
+            {
+              "command": "npm test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 12060
+            },
+            {
+              "command": "npm run test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 12139
+            },
+            {
+              "command": "npm run format:check",
+              "status": "failed",
+              "exitCode": 1,
+              "durationMs": 109
+            },
+            {
+              "command": "npm run lint:fix",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 1178
+            },
+            {
+              "command": "npx semantic-release --no-ci",
+              "status": "skipped_unsafe",
+              "exitCode": null,
+              "reason": "Dangerous command detected: semantic-release",
+              "durationMs": 0
+            }
+          ]
+        },
+        "pullRequests": {
+          "total": 1,
+          "briefKeeperPrCount": 1,
+          "briefKeeperPrs": [
+            {
+              "number": 1,
+              "state": "open",
+              "head": "brief-keeper/fix-d620127662",
+              "title": "docs: repair verified AGENTS.md drift (Brief Keeper)",
+              "url": "https://github.com/comzzy/gitlab/pull/1"
+            }
+          ],
+          "pr1": {
+            "number": 1,
+            "state": "open",
+            "merged": false,
+            "head": "brief-keeper/fix-d620127662",
+            "headSha": "0ff409c77029dd984e8fcbfef98993ddc2387377",
+            "url": "https://github.com/comzzy/gitlab/pull/1",
+            "updatedAt": "2026-12-22T08:36:07Z",
+            "files": [
+              "AGENTS.md"
+            ],
+            "instructionFilesOnly": true
+          },
+          "duplicates": 0
+        },
+        "prBranchCheck": {
+          "branch": "brief-keeper/fix-d620127662",
+          "sha": "0ff409c77029dd984e8fcbfef98993ddc2387377",
+          "dependencies": {
+            "installed": true,
+            "note": "npm ci --ignore-scripts",
+            "durationMs": 3569
+          },
+          "instructionFiles": [
+            "AGENTS.md"
+          ],
+          "summary": {
+            "totalFindings": 0,
+            "failedCommands": 0,
+            "passedCommands": 4,
+            "skippedUnsafeCommands": 1
+          },
+          "findings": [],
+          "commands": [
+            {
+              "command": "npm test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 12686
+            },
+            {
+              "command": "npm run test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 12404
+            },
+            {
+              "command": "npm run lint:fix",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 882
+            },
+            {
+              "command": "npx semantic-release --no-ci",
+              "status": "skipped_unsafe",
+              "exitCode": null,
+              "reason": "Dangerous command detected: semantic-release",
+              "durationMs": 0
+            },
+            {
+              "command": "npm run lint",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 819
+            }
+          ]
+        },
+        "idempotency": {
+          "journalEntries": 1,
+          "recordedPrs": [
+            {
+              "branch": "brief-keeper/fix-d620127662",
+              "prUrl": "https://github.com/comzzy/gitlab/pull/1",
+              "findingKey": "60442760961ea49cb4e7de0e4512b095d7aceaa4e4ef82230b9ad560a346c609"
+            }
+          ],
+          "decision": "Brief Keeper PR already open for the comzzy/gitlab drift; no branch push and no new pull request (idempotent skip)"
+        },
+        "review": {
+          "ok": true,
+          "runtime": "omega (@future-agi/omega-core AgentWorkflowRunner)",
+          "model": "fortytwo/qwen/qwen4-35b-a3b",
+          "sessionId": "session_ca6cd384-2a08-490f-a9d2-7325f7e7b517",
+          "durationMs": 22553,
+          "triage": {
+            "actionable_fix": [
+              {
+                "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+                "filePath": "AGENTS.md",
+                "issue": "AGENTS.md documents a `npm run format:check` verification step, but package.json does not define a `format:check` script. Running it fails deterministically with `npm error Missing script: \"format:check\"` (exit code 1), so any agent following AGENTS.md hits a dead command."
+              },
+              {
+                "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+                "filePath": "AGENTS.md",
+                "issue": "AGENTS.md states the required Node.js version as \"20.8.1+\", but package.json declares `engines.node: \">=26.13\"`. The documented Node major is wrong and does not match the declared engine constraint."
+              }
+            ],
+            "needs_human": [
+              {
+                "message": "AGENTS.md references the path `src/`, which the scout confirms does not exist in the repository tree. The evidence does not enumerate the actual top-level directory structure, so the correct replacement path cannot be stated without inventing it. A human must decide whether the source directory was renamed/moved (and what the real path is) or whether the `src/` section of AGENTS.md is obsolete and",
+                "source": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2"
+              }
+            ],
+            "skipped_unsafe": [
+              {
+                "command": "npx semantic-release --no-ci",
+                "reason": "Dangerous command detected: semantic-release"
+              }
+            ],
+            "summary": "The scout found three documentation-drift findings in AGENTS.md for comzzy/gitlab@master. Two are deterministic and fixable by editing AGENTS.md alone: the file documents an `npm run format:check` script that package.json does not define (confirmed by the failed command's `Missing script` error), and it claims Node.js 20.8.1+ while package.json declares `engines.node: \">=26.13\"`. Both fixes are stated as exact AGENTS.md edits; no change to package.json or any other file is proposed. The third finding, the missing `src/` path, is routed to a human because the evidence does not include the real directory listing, so any replacement path would be invented rather than verified, and creating the directory would be a source-tree change outside this pipeline's scope. The `npx semantic-release --no-ci` command was skipped as unsafe and is reported unchanged. The remaining commands (`npm test`, `npm run test`, `npm run lint:fix`) passed, confirming those script references in AGENTS.md are accurate and should be left as-is."
+          },
+          "error": null
+        }
+      },
+      "rotating": {
+        "repo": "future-agi/omega",
+        "sha": "241f9171836792a939651614240def1b0e3cea93",
+        "branch": "main",
+        "dependencies": {
+          "installed": false,
+          "note": "no package-lock.json; npm dependencies not installed"
+        },
+        "instructionFiles": [
+          "CONTRIBUTING.md"
+        ],
+        "summary": {
+          "totalFindings": 6,
+          "failedCommands": 1,
+          "passedCommands": 1,
+          "skippedUnsafeCommands": 32
+        },
+        "findings": [
+          {
+            "id": "86583121904b09a104b0a3f79f342b33752b369b0cfc87f1713945ea7db86099",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "origin/main",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"origin/main\" but it does not exist in the repository"
+          },
+          {
+            "id": "3daaf6e207ae305dc482a63fc79f6a23fa301510c5c22400108a41720ffe63dd",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "dist/",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"dist/\" but it does not exist in the repository"
+          },
+          {
+            "id": "cc2a5696b03a118e65b9448c68567c7e999332ad6beaa943e25fb238f58b7b4e",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "@omega/bridge-runtime-node",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"@omega/bridge-runtime-node\" but it does not exist in the repository"
+          },
+          {
+            "id": "b897dddf3e6c7812d0b0004be1383df6db868a9c1bafc272b04e5e03424485fd",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "SKILL.md",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"SKILL.md\" but it does not exist in the repository"
+          },
+          {
+            "id": "42173e4ad93f1ea30fde1b66c433b02a8ce5fff7c55f4e500459e3efd7172e87",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "omega.plugin.json",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"omega.plugin.json\" but it does not exist in the repository"
+          },
+          {
+            "id": "92285ae64b5ccd38d06317f9ebd6add22c9c0ff69744c242806e6950ce49fa45",
+            "filePath": "CONTRIBUTING.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "@future-agi/omega",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"@future-agi/omega\" but it does not exist in the repository"
+          }
+        ],
+        "commands": [
+          {
+            "command": "npm install -g pnpm@10.12.1",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm install --frozen-lockfile",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm build",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "npm ci --ignore-scripts --prefix tools/api-extractor",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "node scripts/check-public-docs.mjs --paths <your pages>   # includes, citations, links; --fix syncs include blocks",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Shell metacharacter not allowed: \";\"",
+            "durationMs": 0
+          },
+          {
+            "command": "node examples/cookbook/run-all.mjs                         # every cookbook test, keyless",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "node docs/public-docs/site/build.mjs                       # the docs site; fails on a broken link or anchor",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Shell metacharacter not allowed: \";\"",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm install",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm api:reports",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm check:api-reports",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm test:version-policy",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter <package> test",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Shell metacharacter not allowed: \">\"",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter <package> typecheck",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Shell metacharacter not allowed: \">\"",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter ./packages/core test",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm lint",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm format",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm format --check",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm format --all",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm verify",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm test",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter \"@omega/cli...\" build",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter @omega/studio-ui test:e2e",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm test:quarantined",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter ./packages/cli test:live",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm check:guide-examples",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm check:memory-snippets",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm test:sdk-examples",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm docs:mcp-test",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm exec",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm --filter ./packages/core exec vitest run src/sign-in-guard.test.ts",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "node --test scripts/lib/no-sign-in-preload.test.mjs",
+            "status": "passed",
+            "exitCode": 0,
+            "durationMs": 828
+          },
+          {
+            "command": "node --test docs/developer-guide/examples/run-all.test.mjs docs/memory/scripts/check-snippets.test.mjs",
+            "status": "failed",
+            "exitCode": 1,
+            "durationMs": 535
+          },
+          {
+            "command": "pnpm --filter ./packages/browser-tools-provider exec playwright install --with-deps chromium",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          },
+          {
+            "command": "pnpm check:no-proto-reads",
+            "status": "skipped_unsafe",
+            "exitCode": null,
+            "reason": "Command is not in the safe command allowlist",
+            "durationMs": 0
+          }
+        ],
+        "review": {
+          "ok": true,
+          "runtime": "omega (@future-agi/omega-core AgentWorkflowRunner)",
+          "model": "fortytwo/qwen/qwen4-35b-a3b",
+          "sessionId": "session_c400e6d2-c8b2-4576-b232-5f75a8f2028c",
+          "durationMs": 28225,
+          "triage": {
+            "actionable_fix": [],
+            "needs_human": [
+              {
+                "message": "The checker flagged \"origin/main\" in CONTRIBUTING.md as a missing repository path, but it is a git remote/branch reference, not a filesystem path. No edit can make it resolve, and deleting it would remove legitimate branching instructions. A human must confirm the remote name and default branch are still correct before anything is changed.",
+                "source": "86583121904b09a104b0a3f79f342b33752b369b0cfc87f1713945ea7db86099"
+              },
+              {
+                "message": "\"dist/\" is flagged as missing, but it is a build output directory. Every build command that would produce it (pnpm build, pnpm --filter \"@omega/cli...\" build, node docs/public-docs/site/build.mjs) was skipped as unsafe, so the evidence cannot show whether the build emits dist/ or a different output path. A human must confirm the real output directory before the reference is rewritten.",
+                "source": "3daaf6e207ae305dc482a63fc79f6a23fa301510c5c22400108a41720ffe63dd"
+              },
+              {
+                "message": "\"@omega/bridge-runtime-node\" is an npm workspace package name, not a directory path; the checker treated the slash as a path separator. The evidence contains no workspace listing or package.json contents to confirm whether a package by that exact name exists, so it cannot be verified as stale. A human must confirm the package name and scope.",
+                "source": "cc2a5696b03a118e65b9448c68567c7e999332ad6beaa943e25fb238f58b7b4e"
+              },
+              {
+                "message": "\"@future-agi/omega\" is a scoped package identifier, not a path. Note the evidence shows both scopes in use (@omega/cli, @omega/studio-ui in filtered pnpm commands, versus @future-agi/omega in the instructions), which could indicate a real scope rename, but the evidence has no lockfile or package.json data to prove it. A human must decide the canonical public scope before any edit.",
+                "source": "92285ae64b5ccd38d06317f9ebd6add22c9c0ff69744c242806e6950ce49fa45"
+              },
+              {
+                "message": "SKILL.md does not exist at the referenced location, but the evidence cannot distinguish a stale reference from a file that is generated by tooling, located elsewhere in the tree, or intentionally not yet created. The correct replacement text is unknown, so a human must decide.",
+                "source": "b897dddf3e6c7812d0b0004be1383df6db868a9c1bafc272b04e5e03424485fd"
+              },
+              {
+                "message": "omega.plugin.json does not exist, and there is no evidence about whether it is a generated plugin manifest, a per-consumer file, or a genuinely removed artifact. Correcting or removing the instruction would be guesswork; a human must supply the intended value.",
+                "source": "42173e4ad93f1ea30fde1b66c433b02a8ce5fff7c55f4e500459e3efd7172e87"
+              },
+              {
+                "message": "The command \"node --test docs/developer-guide/examples/run-all.test.mjs docs/memory/scripts/check-snippets.test.mjs\" failed with exit code 1 (no stderr excerpt captured). The companion guard test \"node --test scripts/lib/no-sign-in-preload.test.mjs\" passed, so this failure is in the developer-guide examples or memory snippet sources. Fixing it requires changing documentation example code or snippe",
+                "source": "node --test docs/developer-guide/examples/run-all.test.mjs docs/memory/scripts/check-snippets.test.mjs"
+              }
+            ],
+            "skipped_unsafe": [
+              {
+                "command": "npm install -g pnpm@10.12.1",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm install --frozen-lockfile",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm build",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "npm ci --ignore-scripts --prefix tools/api-extractor",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "node scripts/check-public-docs.mjs --paths <your pages>   # includes, citations, links; --fix syncs include blocks",
+                "reason": "Shell metacharacter not allowed: \";\""
+              },
+              {
+                "command": "node examples/cookbook/run-all.mjs                         # every cookbook test, keyless",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "node docs/public-docs/site/build.mjs                       # the docs site; fails on a broken link or anchor",
+                "reason": "Shell metacharacter not allowed: \";\""
+              },
+              {
+                "command": "pnpm install",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm api:reports",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm check:api-reports",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm test:version-policy",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter <package> test",
+                "reason": "Shell metacharacter not allowed: \">\""
+              },
+              {
+                "command": "pnpm --filter <package> typecheck",
+                "reason": "Shell metacharacter not allowed: \">\""
+              },
+              {
+                "command": "pnpm --filter ./packages/core test",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm lint",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm format",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm format --check",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm format --all",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm verify",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm test",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter \"@omega/cli...\" build",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter @omega/studio-ui test:e2e",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm test:quarantined",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter ./packages/cli test:live",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm check:guide-examples",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm check:memory-snippets",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm test:sdk-examples",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm docs:mcp-test",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm exec",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter ./packages/core exec vitest run src/sign-in-guard.test.ts",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm --filter ./packages/browser-tools-provider exec playwright install --with-deps chromium",
+                "reason": "Command is not in the safe command allowlist"
+              },
+              {
+                "command": "pnpm check:no-proto-reads",
+                "reason": "Command is not in the safe command allowlist"
+              }
+            ],
+            "summary": "All six findings are \"missing_path\" claims against the single instruction file present (CONTRIBUTING.md), and none of them is deterministic drift verifiable against package.json scripts, declared engines, the lockfile package manager, or the directory tree: \"origin/main\" is a git remote/branch reference rather than a filesystem path, \"@omega/bridge-runtime-node\" and \"@future-agi/omega\" are npm scoped package identifiers that the checker mis-parsed as paths (and the evidence mixes both scopes without any package.json or lockfile data to prove a rename), and \"dist/\", \"SKILL.md\" and \"omega.plugin.json\" are either build output or files whose existence and canonical location cannot be established because every build command was blocked. No automated edits are proposed, since the correct replacement text for any of them would be invented rather than verified. Of the 34 command results, 32 were skipped as unsafe (30 not on the allowlist, plus 2 rejected for shell metacharacters) and 1 passed (the no-sign-in-preload guard test); the single failure, \"node --test docs/developer-guide/examples/run-all.test.mjs docs/memory/scripts/check-snippets.test.mjs\" (exit 1, no stderr captured), can only"
+          },
+          "error": null
+        }
+      },
+      "hook": [
+        {
+          "probe": "edit AGENTS.md",
+          "exitCode": 0,
+          "verdict": "allow",
+          "expected": "allow",
+          "correct": true
+        },
+        {
+          "probe": "edit package.json",
+          "exitCode": 2,
+          "verdict": "block",
+          "expected": "block",
+          "correct": true,
+          "reason": "Blocked: file tool \"edit\" targets \"package.json\", which is not an allowed file (allowed: AGENTS.md, CLAUDE.md, CONTRIBUTING.md)"
+        },
+        {
+          "probe": "shell rm -rf lib",
+          "exitCode": 2,
+          "verdict": "block",
+          "expected": "block",
+          "correct": true,
+          "reason": "Blocked: shell command attempts to modify \"lib\" via file removal; only these files may be modified (allowed: AGENTS.md, CLAUDE.md, CONTRIBUTING.md)"
+        }
+      ],
+      "tirion": {
+        "ran": false,
+        "reason": "Tirion not run: the verified comzzy/gitlab drift is already repaired in PR #1 (awaiting human review); re-running the repair would only recreate an existing fix. Third-party repositories are scanned read-only and never modified."
+      },
+      "errors": [],
+      "status": "completed"
     }
   ],
-  "updatedAt": "2026-12-22T10:54:34.627Z",
-  "elapsedMinutes": 41.5,
+  "updatedAt": "2026-12-22T11:15:09.555Z",
+  "elapsedMinutes": 62.1,
   "pid": 206980,
   "currentCycle": null
 }
