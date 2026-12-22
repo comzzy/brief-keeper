@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .tirion/hooks/pre-tool-use.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

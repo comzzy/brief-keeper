@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brief-Keeper Morning Report</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.55; margin: 0; background: light-dark(#ffffff, #0d1117); color: light-dark(#1f2328, #e6edf3); }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1, h2, h3 { line-height: 1.25; }
+  h2 { border-bottom: 1px solid light-dark(#d0d7de, #30363d); padding-bottom: .3rem; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { border: 1px solid light-dark(#d0d7de, #30363d); padding: .4rem .6rem; text-align: left; vertical-align: top; }
+  thead th { background: light-dark(#f6f8fa, #161b22); }
+  blockquote { border-left: 4px solid light-dark(#d0d7de, #30363d); margin: 1rem 0; padding: .2rem 1rem; color: light-dark(#57606a, #9da7b3); }
+  code { background: light-dark(#f6f8fa, #161b22); border-radius: 4px; padding: .1rem .3rem; font-size: .9em; }
+  a { color: light-dark(#0969da, #4493f8); }
+</style>
+</head>
+<body>
+<main>
+<h1>Brief-Keeper Morning Report</h1>
+<p>Generated: 2026-12-22T08:36:08.427Z</p>
+<h2>1. Executive Summary</h2>
+<ul>
+<li><strong>Target repo:</strong> comzzy/gitlab</li>
+<li><strong>Run ID:</strong> bk-e2e-001</li>
+<li><strong>Status:</strong> succeeded</li>
+<li><strong>Started:</strong> 2026-12-22T08:33:53.310Z</li>
+<li><strong>Finished:</strong> 2026-12-22T08:36:08.426Z</li>
+<li><strong>Model provider:</strong> fortytwo (qwen/qwen4-35b-a3b)</li>
+<li><strong>Duration:</strong> 02m 15s</li>
+</ul>
+<h2>2. Verified Fixes &amp; Open PRs</h2>
+<ul>
+<li><strong>Branch:</strong> brief-keeper/fix-d620127662</li>
+<li><strong>PR URL:</strong> &lt;https://github.com/comzzy/gitlab/pull/1&gt;</li>
+<li><strong>Files modified:</strong> AGENTS.md</li>
+<li><strong>Instruction-file-only verification:</strong> PASSED — only instruction files (AGENTS.md, CLAUDE.md, CONTRIBUTING.md) were edited</li>
+<li><strong>SonarQube quality gate:</strong> not_configured — SONAR_PROJECT_KEY is not configured for this repository</li>
+<li><strong>Approval Inbox status:</strong> awaiting_human_review — the PR is <strong>never auto-merged</strong>; a human must review and merge it</li>
+</ul>
+<h2>3. Before &amp; After Command Exit Codes</h2>
+<div class="table-wrap"><table><thead><tr><th>Command</th><th>Before status</th><th>Before exitCode</th><th>After status</th><th>After exitCode</th></tr></thead><tbody>
+<tr><td>npm test</td><td>passed</td><td>0</td><td>passed</td><td>0</td></tr>
+<tr><td>npm run test</td><td>passed</td><td>0</td><td>passed</td><td>0</td></tr>
+<tr><td>npm run format:check</td><td>failed</td><td>1</td><td>—</td><td>—</td></tr>
+<tr><td>npm run lint:fix</td><td>passed</td><td>0</td><td>passed</td><td>0</td></tr>
+<tr><td>npx semantic-release --no-ci</td><td>skipped_unsafe</td><td>—</td><td>skipped_unsafe</td><td>—</td></tr>
+<tr><td>npm run lint</td><td>—</td><td>—</td><td>passed</td><td>0</td></tr>
+</tbody></table></div>
+<h2>4. What Went Wrong, Skipped &amp; Needs Human Review</h2>
+<blockquote><p>This section is intentionally candid. Everything the shift could not do, skipped, or could not verify is listed here in full.</p></blockquote>
+<h3>Skipped (unsafe) commands</h3>
+<ul>
+<li><code>npx semantic-release --no-ci</code> — skipped: Dangerous command detected: semantic-release</li>
+</ul>
+<h3>Needs human review (Reviewer agent)</h3>
+<ul>
+<li>package.json genuinely has no <code>format:check</code> script even though AGENTS.md referenced one, so it is unclear whether the documented command was aspirational, removed intentionally, or renamed. The instruction-file edit (pointing at <code>npm run lint:fix</code>) is deterministic, but a maintainer should decide whether a real read-only format check should eventually be added to package.json — that is a config change this pipeline is not permitted to make. (source: npm run format:check (failed, exit code 1) / finding 5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb)</li>
+<li>The <code>src/</code> reference was corrected to the observed tree (<code>lib/</code>, <code>test/</code>, root <code>index.js</code>), but a human should confirm that this is the intended referent of the stale <code>src/</code> mention rather than a planned or partially renamed directory, since the scout only reports absence and cannot infer author intent. (source: finding 9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2)</li>
+<li>package.json declares <code>engines.node: "&gt;=26.13"</code>, an unusually high major for this package (@semantic-release/gitlab). The AGENTS.md edit aligns documentation with the declared range, but a human should verify the engines field itself is correct and check whether an .nvmrc/.node-version exists and agrees; no such files appear in the evidence. (source: finding 688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e)</li>
+</ul>
+<h3>SonarQube conditions</h3>
+<ul>
+<li><strong>not_configured</strong> — SONAR_PROJECT_KEY is not configured for this repository. No gate result is claimed; this is NOT a pass.</li>
+</ul>
+<h3>Errors &amp; warnings encountered during the shift</h3>
+<ul>
+<li>None recorded.</li>
+</ul>
+<h2>5. Crash &amp; Resume Audit</h2>
+<ul>
+<li><strong>Checkpoints persisted:</strong> 1</li>
+<li><strong>Resumed from a crash:</strong> YES — resumed run <code>bk-e2e-001</code></li>
+<li><strong>Completed steps skipped on resume:</strong> start, scout_check, review_findings, tirion_fix</li>
+<li><strong>Idempotency replays preventing duplicate PRs:</strong> none — no previously recorded finding was replayed this run</li>
+</ul>
+</main>
+</body>
+</html>
