@@ -453,3 +453,10 @@ img, svg, video { max-width: 100%; }
   .shift-metrics li:nth-child(odd) { border-left: 0; padding-left: 0; }
   .shift-metrics li:nth-child(n+3) { border-top: 1px solid var(--border); }
 }
+table.cycles { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.cycles th { text-align: left; font-family: var(--mono); font-weight: 500; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+table.cycles td { padding: 10px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+table.cycles tr:last-child td { border-bottom: 0; }
+@media (max-width: 720px) {
+  table.cycles th, table.cycles td { padding: 8px 10px; font-size: 12.5px; }
+}

@@ -1188,4 +1188,4 @@ async function loadNightShift() {
     console.error(err);
   }
 }
-loadNightShift();
+void loadNightShift().catch((err) => console.error(err));
