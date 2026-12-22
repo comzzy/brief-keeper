@@ -6,6 +6,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+
 jobs:
   test-and-scan:
     runs-on: ubuntu-latest
@@ -24,8 +27,7 @@ jobs:
       - name: Run unit tests with LCOV coverage
         run: npm run test:coverage
 
-      - name: SonarQube Cloud Scan
-        if: ${{ secrets.SONAR_TOKEN != '' }}
-        uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # SonarQube Cloud analysis runs through Automatic Analysis on every push
+      # to main (CI-based scanning cannot run while Automatic Analysis is on),
+      # so this workflow only runs the tests. The quality gate result is public:
+      # https://sonarcloud.io/project/overview?id=comzzy_brief-keeper

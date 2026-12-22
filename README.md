@@ -6,6 +6,16 @@ Built for the **WeMakeDevs Night Shift** hackathon using **Tirion**, **Omega** (
 
 ---
 
+## Links & Proof
+
+- **Live site (Morning Report + live scan):** https://brief-keeper.vercel.app
+- **SonarQube Cloud dashboard:** https://sonarcloud.io/project/overview?id=comzzy_brief-keeper (quality gate passing)
+- **Pull request opened by Brief Keeper:** https://github.com/comzzy/gitlab/pull/1 (only `AGENTS.md` changed, waiting for human review)
+- **Crash proof:** see *Pull-the-Plug Crash & Resume Test* below and *Crash & Resume Audit* in [reports/morning-report.md](reports/morning-report.md)
+- **Unattended shift log:** [runs/shift.jsonl](runs/shift.jsonl) (one JSON line per event, pushed to `main` every cycle)
+
+---
+
 ## The Problem
 
 Teams rely on `AGENTS.md` and `CLAUDE.md` so coding agents know how to build, test, lint, and navigate a repository. When npm scripts get renamed, directories move, or Node.js versions change, those instruction files quietly rot — and every subsequent agent run wastes tokens or invents broken commands.
@@ -116,6 +126,30 @@ Continuous mode automatically resumes any interrupted checkpoint in `state/crash
 - **Tirion (`0.6.0.998`) on Fortytwo (`qwen/qwen4-35b-a3b`)**: Primary coding tool — authored all core modules (`src/*.mjs`, `.tirion/hooks/pre-tool-use.mjs`) and performs the bounded overnight `AGENTS.md` repairs at runtime.
 - **Omega (`@future-agi/omega-core` `1.9.0`)**: Durable multi-agent workflow orchestration, checkpointing, and crash-safe resume.
 - **Grok Bot**: Research, project scaffolding, test/CI setup, and end-to-end verification assistance.
+
+## Feedback on Tirion & Omega
+
+### Tirion (`0.6.0.998`, Fortytwo `qwen/qwen4-35b-a3b`)
+
+**What worked well**
+- `.tirion/hooks/pre-tool-use.mjs` made "edit instruction files only" a hard rule instead of a polite request. The hook checks each tool call and exits `2` to block anything outside `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`. On the real run, PR #1 touched only `AGENTS.md`.
+- `--mode build --format result-json` made it easy to call Tirion from a script and record its exit code as evidence.
+- Two unattended build batches wrote the core modules, and both exited `0`.
+
+**What would help for long unattended runs**
+- We still added a second check after each Tirion run: a `git diff` against the allowlist that reverts anything out of scope. A built-in summary listing which tool calls the hook blocked would let us trust the hook on its own and skip that extra check.
+- A native dry-run mode that runs the hooks and reports what *would* be edited, without writing files, would make it much easier to test hook boundaries before a night shift.
+- Clearer, documented exit codes for "hook blocked a tool", "model stopped early" and "provider error" would make overnight logs easier to triage automatically.
+
+### Omega (`@future-agi/omega-core` `1.9.0`)
+
+**What worked well**
+- Disk-backed checkpoints survived a real crash. We killed the process with `SIGKILL` (exit `137`) right after `tirion_fix`, and on `--resume` Omega skipped the 4 steps that had already finished (`start`, `scout_check`, `review_findings`, `tirion_fix`).
+- The Reviewer agent sorted findings sensibly: 2 `actionable_fix` items, 1 `needs_human` (the moved `src/` path, which it refused to guess), and 1 `skipped_unsafe` (the release command).
+
+**What would help**
+- Built-in idempotency keys for outside side effects such as opening a PR. We wrote our own journal (`state/idempotency-journal.json`) to guarantee zero duplicate PRs after a resume. The crash run itself didn't need a replay, because the PR step ran after the crash point.
+- First-class telemetry for long shifts: a JSONL export of step start/end, durations and resume events. We built the unattended shift runner and `runs/shift.jsonl` ourselves.
 
 ## License
 
