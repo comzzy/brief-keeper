@@ -5,13 +5,13 @@
  *   node scripts/ensure-shift.mjs
  *
  * - status "completed" in runs/nightshift-state.json: prints a summary, exits 0.
- * - runner alive (pid in /tmp/brief-keeper-shift.pid, or any nightshift-runner
+ * - runner alive (pid in state/nightshift-runtime/brief-keeper-shift.pid, or any nightshift-runner
  *   process): prints elapsed time, cycles completed and the latest timestamp.
- * - runner dead before completion: relaunches it detached with nohup, resuming
+ * - runner dead before completion: relaunches it detached, resuming
  *   from runs/nightshift-state.json (same run id, same start time, next cycle).
  */
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,8 +19,9 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = path.join(ROOT, "runs", "nightshift-state.json");
 const LOG_JSONL = path.join(ROOT, "runs", "shift.jsonl");
-const PID_PATH = process.env.BK_SHIFT_PID_FILE ?? "/tmp/brief-keeper-shift.pid";
-const OUT_LOG = process.env.BK_SHIFT_OUT_LOG ?? "/tmp/brief-keeper-shift.log";
+const RUNTIME_DIR = path.join(ROOT, "state", "nightshift-runtime");
+const PID_PATH = process.env.BK_SHIFT_PID_FILE ?? path.join(RUNTIME_DIR, "brief-keeper-shift.pid");
+const OUT_LOG = process.env.BK_SHIFT_OUT_LOG ?? path.join(RUNTIME_DIR, "brief-keeper-shift.log");
 const RUNNER = path.join(ROOT, "scripts", "nightshift-runner.mjs");
 
 function readJson(filePath) {
@@ -54,10 +55,16 @@ function findRunnerPids() {
   } catch {
     // no pid file
   }
-  const ps = spawnSync("pgrep", ["-f", "scripts/nightshift-runner.mjs"], { encoding: "utf8" });
-  for (const line of (ps.stdout ?? "").split(/\s+/)) {
-    const pid = Number.parseInt(line, 10);
-    if (processAlive(pid) && pid !== process.pid) pids.add(pid);
+  for (const name of fs.readdirSync("/proc")) {
+    if (!/^\d+$/.test(name)) continue;
+    const pid = Number.parseInt(name, 10);
+    if (pid === process.pid || !processAlive(pid)) continue;
+    try {
+      const args = fs.readFileSync("/proc/" + name + "/cmdline", "utf8").split("\0");
+      if (args.some((a) => a.endsWith("scripts/nightshift-runner.mjs"))) pids.add(pid);
+    } catch {
+      // process vanished or not readable
+    }
   }
   return [...pids];
 }
@@ -102,7 +109,7 @@ function printStatus(prefix, state) {
 function main() {
   const state = readJson(STATE_PATH);
   if (state === null) {
-    console.log("runs/nightshift-state.json is missing or unreadable; nothing to resume. Start the runner with: nohup node scripts/nightshift-runner.mjs >> " + OUT_LOG + " 2>&1 &");
+    console.log("runs/nightshift-state.json is missing or unreadable; nothing to resume. Start the runner with: node scripts/nightshift-runner.mjs");
     return 1;
   }
   if (state.status === "completed") {
@@ -116,12 +123,14 @@ function main() {
     return 0;
   }
   printStatus("Night Shift runner is NOT running and the shift is not completed; relaunching detached.", state);
-  const out = fs.openSync(OUT_LOG, "a");
+  fs.mkdirSync(path.dirname(OUT_LOG), { recursive: true, mode: 0o700 });
+  const out = fs.openSync(OUT_LOG, "a", 0o600);
   const env = { ...process.env };
   delete env.GH_TOKEN;
-  const child = spawn("nohup", [process.execPath, RUNNER], { cwd: ROOT, detached: true, stdio: ["ignore", out, out], env });
+  const child = spawn(process.execPath, [RUNNER], { cwd: ROOT, detached: true, stdio: ["ignore", out, out], env });
   child.unref();
-  fs.writeFileSync(PID_PATH, String(child.pid) + "\n", "utf8");
+  fs.mkdirSync(path.dirname(PID_PATH), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(PID_PATH, String(child.pid) + "\n", { encoding: "utf8", mode: 0o600 });
   console.log("  relaunched pid " + child.pid + "; output: " + OUT_LOG);
   return 0;
 }

@@ -48,7 +48,8 @@ const RUN_ID = process.env.BK_SHIFT_RUN_ID ?? "bk-shift-20261222";
 const RUNS_DIR = path.join(ROOT, "runs");
 const LOG_PATH = path.join(RUNS_DIR, "shift.jsonl");
 const STATE_PATH = path.join(RUNS_DIR, "nightshift-state.json");
-const PID_PATH = process.env.BK_SHIFT_PID_FILE ?? "/tmp/brief-keeper-shift.pid";
+const RUNTIME_DIR = path.join(ROOT, "state", "nightshift-runtime");
+const PID_PATH = process.env.BK_SHIFT_PID_FILE ?? path.join(RUNTIME_DIR, "brief-keeper-shift.pid");
 const WORK_ROOT = path.join(ROOT, "sandboxes", "nightshift");
 const REPORT_REL = "reports/nightshift-morning-report.md";
 const REPORT_PATH = path.join(ROOT, REPORT_REL);
@@ -710,7 +711,8 @@ async function main() {
     log("shift already completed; exiting");
     return 0;
   }
-  fs.writeFileSync(PID_PATH, String(process.pid) + "\n", "utf8");
+  fs.mkdirSync(path.dirname(PID_PATH), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(PID_PATH, String(process.pid) + "\n", { encoding: "utf8", mode: 0o600 });
   const kind = state.launches.length === 0 ? "initial" : "resume";
   state.status = "running";
   state.launches.push({ at: nowIso(), pid: process.pid, kind, cyclesCompleted: state.cyclesCompleted });
