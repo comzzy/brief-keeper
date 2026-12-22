@@ -1,0 +1,445 @@
+{
+  "schema": "brief-keeper.shift-report/1",
+  "generatedAt": "2026-12-22T08:36:08.426Z",
+  "sources": [
+    "reports/morning-report.md",
+    "state/run-context-bk-e2e-001.json",
+    "state/approval-inbox.json",
+    "state/idempotency-journal.json",
+    "runs/shift.jsonl",
+    "github.com/comzzy/gitlab/pull/1"
+  ],
+  "project": {
+    "name": "Brief Keeper",
+    "repo": "comzzy/brief-keeper",
+    "repoUrl": "https://github.com/comzzy/brief-keeper",
+    "license": "MIT",
+    "commit": "5541752dd2655192d509ec5f791f73153a82e7d1",
+    "tests": {
+      "passed": 20,
+      "total": 20
+    },
+    "coverage": {
+      "lines": 81.18,
+      "branches": 67.46,
+      "functions": 83.83
+    },
+    "stack": {
+      "tirion": "0.6.0.998",
+      "omega": "1.9.0",
+      "modelProvider": "fortytwo",
+      "model": "qwen/qwen4-35b-a3b"
+    }
+  },
+  "run": {
+    "runId": "bk-e2e-001",
+    "status": "succeeded",
+    "targetRepo": "comzzy/gitlab",
+    "targetRepoUrl": "https://github.com/comzzy/gitlab",
+    "defaultBranch": "master",
+    "startedAt": "2026-12-22T08:33:53.310Z",
+    "finishedAt": "2026-12-22T08:36:08.426Z",
+    "duration": "02m 15s",
+    "model": {
+      "provider": "fortytwo",
+      "model": "qwen/qwen4-35b-a3b"
+    },
+    "resumedFromCheckpoint": true,
+    "resumedAt": "2026-12-22T08:35:41.657Z",
+    "skippedCompletedSteps": [
+      "start",
+      "scout_check",
+      "review_findings",
+      "tirion_fix"
+    ],
+    "idempotentReplays": [],
+    "warnings": [],
+    "shiftLog": [
+      {
+        "timestamp": "2026-12-22T08:33:53.305Z",
+        "mode": "once",
+        "repo": "comzzy/gitlab",
+        "event": "start"
+      },
+      {
+        "timestamp": "2026-12-22T08:35:41.651Z",
+        "mode": "manual_resume",
+        "runId": "bk-e2e-001",
+        "event": "start"
+      },
+      {
+        "timestamp": "2026-12-22T08:36:08.458Z",
+        "mode": "manual_resume",
+        "runId": "bk-e2e-001",
+        "status": "succeeded",
+        "event": "finish"
+      }
+    ]
+  },
+  "pullRequest": {
+    "url": "https://github.com/comzzy/gitlab/pull/1",
+    "number": 1,
+    "title": "docs: repair verified AGENTS.md drift (Brief Keeper)",
+    "branch": "brief-keeper/fix-d620127662",
+    "headSha": "0ff409c77029dd984e8fcbfef98993ddc2387377",
+    "baseBranch": "master",
+    "createdAt": "2026-12-22T08:36:08.421Z",
+    "state": "open",
+    "merged": false,
+    "filesChanged": [
+      "AGENTS.md"
+    ],
+    "additions": 4,
+    "deletions": 6,
+    "instructionFilesOnly": true,
+    "findingKey": "60442760961ea49cb4e7de0e4512b095d7aceaa4e4ef82230b9ad560a346c609",
+    "findingHash": "d62012766219b2c1257f2bb226a30c882972ea229b3974243bd23df3070a37e4"
+  },
+  "approvalInbox": {
+    "kind": "brief-keeper-pr",
+    "repo": "comzzy/gitlab",
+    "branch": "brief-keeper/fix-d620127662",
+    "findingKey": "60442760961ea49cb4e7de0e4512b095d7aceaa4e4ef82230b9ad560a346c609",
+    "prUrl": "https://github.com/comzzy/gitlab/pull/1",
+    "status": "awaiting_human_review",
+    "id": "3d1c03d4-604d-4c74-809d-fc03bbd526d0",
+    "createdAt": "2026-12-22T08:36:08.422Z",
+    "updatedAt": "2026-12-22T08:36:08.422Z"
+  },
+  "idempotencyJournal": {
+    "repo": "comzzy/gitlab",
+    "branch": "brief-keeper/fix-d620127662",
+    "findingKey": "60442760961ea49cb4e7de0e4512b095d7aceaa4e4ef82230b9ad560a346c609",
+    "findingHash": "d62012766219b2c1257f2bb226a30c882972ea229b3974243bd23df3070a37e4",
+    "prUrl": "https://github.com/comzzy/gitlab/pull/1",
+    "title": "docs: repair verified AGENTS.md drift (Brief Keeper)",
+    "createdAt": "2026-12-22T08:36:08.421Z"
+  },
+  "scout": {
+    "at": "2026-12-22T08:34:15.817Z",
+    "instructionFiles": [
+      "AGENTS.md"
+    ],
+    "claims": {
+      "filePath": "AGENTS.md",
+      "commands": [
+        "npm test",
+        "npm run test",
+        "npm run format:check",
+        "npm run lint:fix",
+        "npx semantic-release --no-ci"
+      ],
+      "npmScripts": [
+        "test",
+        "format:check",
+        "lint:fix"
+      ],
+      "paths": [
+        "src/",
+        "test/",
+        "index.js"
+      ],
+      "nodeVersion": "20.8.1+",
+      "packageManager": "npm"
+    },
+    "findings": [
+      {
+        "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+        "filePath": "AGENTS.md",
+        "category": "missing_script",
+        "severity": "high",
+        "claim": "npm run format:check",
+        "actual": "script not defined in package.json",
+        "message": "Instruction file references npm script \"format:check\" but package.json does not define it",
+        "suggestedFix": "Add \"format:check\" to the \"scripts\" section of package.json or remove the reference in AGENTS.md"
+      },
+      {
+        "id": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2",
+        "filePath": "AGENTS.md",
+        "category": "missing_path",
+        "severity": "medium",
+        "claim": "src/",
+        "actual": "path does not exist in the repository",
+        "message": "Instruction file references path \"src/\" but it does not exist in the repository",
+        "suggestedFix": "Create src/ or update the reference in AGENTS.md"
+      },
+      {
+        "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+        "filePath": "AGENTS.md",
+        "category": "node_version_mismatch",
+        "severity": "high",
+        "claim": "20.8.1+",
+        "actual": ">=26.13",
+        "message": "Instruction file claims Node.js 20.8.1+ but the repository declares \">=26.13\" in package.json engines.node",
+        "suggestedFix": "Align the Node.js version claim with .nvmrc, .node-version or package.json engines.node"
+      }
+    ],
+    "summary": {
+      "totalFindings": 3,
+      "failedCommands": 1,
+      "passedCommands": 3,
+      "skippedUnsafeCommands": 1
+    }
+  },
+  "review": {
+    "at": "2026-12-22T08:34:34.276Z",
+    "usedFallback": false,
+    "sessionId": "session_c7e001e4-9ee5-4c0f-9b81-f596f9c4a434",
+    "triage": {
+      "actionable_fix": [
+        {
+          "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+          "filePath": "AGENTS.md",
+          "issue": "AGENTS.md instructs contributors to run `npm run format:check`, but package.json defines no such script. Verified twice: the scout's missing_script finding and the commandResult for `npm run format:check` failing with exit code 1 and stderr \"npm error Missing script: \\\"format:check\\\"\".",
+          "fix": "In AGENTS.md, delete the `npm run format:check` command and replace it with the formatting script that actually exists in package.json: `npm run lint:fix` (which runs `prettier --write \"*.{js,json,md}\" \".github/**/*.{md,yml}\" \"{bin,lib,test}/*.js\"`, confirmed passing with exit code 0). Write the line as: \"Format code: `npm run lint:fix`\". Do not add a `format:check` script to package.json — that is a config change outside the editable instruction files."
+        },
+        {
+          "id": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2",
+          "filePath": "AGENTS.md",
+          "issue": "AGENTS.md references the path `src/`, which does not exist anywhere in the repository tree. The real layout, per the passing `npm run lint:fix` prettier glob and file list, is a root `index.js` plus `bin/`, `lib/` and `test/`.",
+          "fix": "In AGENTS.md, replace every occurrence of `src/` with the directories that actually exist: `lib/` for the library source and `test/` for the AVA tests (root entry point `index.js`). Write it as: \"Source code lives in `lib/` (entry point `index.js`), tests in `test/`.\" Do not create a `src/` directory — that would be a source-tree change."
+        },
+        {
+          "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+          "filePath": "AGENTS.md",
+          "issue": "AGENTS.md states a Node.js requirement of `20.8.1+`, but package.json declares `engines.node: \">=26.13\"`. The declared engine range is the authoritative source and the documented major version is stale.",
+          "fix": "In AGENTS.md, change the Node.js requirement from `20.8.1+` to `>= 26.13`, matching `engines.node` in package.json. Write it as: \"Requires Node.js >= 26.13 (see `engines.node` in package.json).\""
+        }
+      ],
+      "needs_human": [
+        {
+          "message": "package.json genuinely has no `format:check` script even though AGENTS.md referenced one, so it is unclear whether the documented command was aspirational, removed intentionally, or renamed. The instruction-file edit (pointing at `npm run lint:fix`) is deterministic, but a maintainer should decide whether a real read-only format check should eventually be added to package.json — that is a config change this pipeline is not permitted to make.",
+          "source": "npm run format:check (failed, exit code 1) / finding 5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb"
+        },
+        {
+          "message": "The `src/` reference was corrected to the observed tree (`lib/`, `test/`, root `index.js`), but a human should confirm that this is the intended referent of the stale `src/` mention rather than a planned or partially renamed directory, since the scout only reports absence and cannot infer author intent.",
+          "source": "finding 9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2"
+        },
+        {
+          "message": "package.json declares `engines.node: \">=26.13\"`, an unusually high major for this package (@semantic-release/gitlab). The AGENTS.md edit aligns documentation with the declared range, but a human should verify the engines field itself is correct and check whether an .nvmrc/.node-version exists and agrees; no such files appear in the evidence.",
+          "source": "finding 688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e"
+        }
+      ],
+      "skipped_unsafe": [
+        {
+          "command": "npx semantic-release --no-ci",
+          "reason": "Dangerous command detected: semantic-release"
+        }
+      ],
+      "summary": "The scout inspected comzzy/gitlab (branch master, dependencies not installed) and found a single instruction file, AGENTS.md, containing three drift items, all of which are deterministic and verifiable against repository artifacts, so all three are proposed as instruction-file edits in AGENTS.md only. AGENTS.md references an undefined npm script `format:check` (confirmed by the failed `npm run format:check` run, \"Missing script\"), points at a non-existent `src/` path (the real tree is a root `index.js` with `bin/`, `lib/` and `test/`), and documents Node.js 20.8.1+ while package.json declares `engines.node: \">=26.13\"`. The remaining command results passed (`npm test`, `npm run test`, `npm run lint:fix`) and no failure requires a source-code change, so needs_human is limited to maintainer judgement calls: whether a real `format:check` script should be added to package.json, confirmation that `lib/` is the intended referent of `src/`, and validation of the unusually high declared Node engine range. One command, `npx semantic-release --no-ci`, was skipped as unsafe and is recorded verbatim."
+    }
+  },
+  "fix": {
+    "at": "2026-12-22T08:35:40.219Z",
+    "branch": "brief-keeper/fix-d620127662",
+    "changedFiles": [
+      "AGENTS.md"
+    ],
+    "committed": true,
+    "commitMessage": "docs: repair verified AGENTS.md drift (Brief Keeper)",
+    "tirionExitCode": 0,
+    "tirionSessionId": "sess_217033b991fdc54a"
+  },
+  "verify": {
+    "at": "2026-12-22T08:36:04.277Z",
+    "before": {
+      "checkedAt": "2026-12-22T08:34:15.817Z",
+      "summary": {
+        "totalFindings": 3,
+        "failedCommands": 1,
+        "passedCommands": 3,
+        "skippedUnsafeCommands": 1
+      },
+      "commandResults": [
+        {
+          "command": "npm test",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 10605,
+          "reason": null
+        },
+        {
+          "command": "npm run test",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 10529,
+          "reason": null
+        },
+        {
+          "command": "npm run format:check",
+          "status": "failed",
+          "exitCode": 1,
+          "durationMs": 106,
+          "reason": null
+        },
+        {
+          "command": "npm run lint:fix",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 758,
+          "reason": null
+        },
+        {
+          "command": "npx semantic-release --no-ci",
+          "status": "skipped_unsafe",
+          "exitCode": null,
+          "durationMs": 0,
+          "reason": "Dangerous command detected: semantic-release"
+        }
+      ]
+    },
+    "after": {
+      "checkedAt": "2026-12-22T08:36:04.277Z",
+      "summary": {
+        "totalFindings": 1,
+        "failedCommands": 0,
+        "passedCommands": 4,
+        "skippedUnsafeCommands": 1
+      },
+      "commandResults": [
+        {
+          "command": "npm test",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 10639,
+          "reason": null
+        },
+        {
+          "command": "npm run test",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 10501,
+          "reason": null
+        },
+        {
+          "command": "npm run lint:fix",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 739,
+          "reason": null
+        },
+        {
+          "command": "npx semantic-release --no-ci",
+          "status": "skipped_unsafe",
+          "exitCode": null,
+          "durationMs": 0,
+          "reason": "Dangerous command detected: semantic-release"
+        },
+        {
+          "command": "npm run lint",
+          "status": "passed",
+          "exitCode": 0,
+          "durationMs": 717,
+          "reason": null
+        }
+      ],
+      "findings": [
+        {
+          "id": "e0a4ed021cbf2ad7bbeda6d38b9884ad26a7a3f6aee8eb6361aa5519fc04d8de",
+          "filePath": "AGENTS.md",
+          "category": "missing_path",
+          "severity": "medium",
+          "claim": "engines.node",
+          "actual": "path does not exist in the repository",
+          "message": "Instruction file references path \"engines.node\" but it does not exist in the repository",
+          "suggestedFix": "Create engines.node or update the reference in AGENTS.md"
+        }
+      ]
+    },
+    "comparison": {
+      "entries": [
+        {
+          "command": "npm test",
+          "before": {
+            "status": "passed",
+            "exitCode": 0
+          },
+          "after": {
+            "status": "passed",
+            "exitCode": 0
+          }
+        },
+        {
+          "command": "npm run test",
+          "before": {
+            "status": "passed",
+            "exitCode": 0
+          },
+          "after": {
+            "status": "passed",
+            "exitCode": 0
+          }
+        },
+        {
+          "command": "npm run format:check",
+          "before": {
+            "status": "failed",
+            "exitCode": 1
+          },
+          "after": null
+        },
+        {
+          "command": "npm run lint:fix",
+          "before": {
+            "status": "passed",
+            "exitCode": 0
+          },
+          "after": {
+            "status": "passed",
+            "exitCode": 0
+          }
+        },
+        {
+          "command": "npx semantic-release --no-ci",
+          "before": {
+            "status": "skipped_unsafe",
+            "exitCode": null
+          },
+          "after": {
+            "status": "skipped_unsafe",
+            "exitCode": null
+          }
+        },
+        {
+          "command": "npm run lint",
+          "before": null,
+          "after": {
+            "status": "passed",
+            "exitCode": 0
+          }
+        }
+      ],
+      "failedCommandsBefore": 1,
+      "failedCommandsAfter": 0,
+      "findingsBefore": 3,
+      "findingsAfter": 1,
+      "findingsDropped": 2
+    },
+    "sonar": {
+      "status": "not_configured",
+      "passed": null,
+      "projectKey": null,
+      "branch": "brief-keeper/fix-d620127662",
+      "conditions": [],
+      "reason": "SONAR_PROJECT_KEY is not configured for this repository"
+    }
+  },
+  "diff": {
+    "before": "# Agent Guidelines for @semantic-release/gitlab\n\n## Commands\n\n- **Test**: `npm test` or `npm run test`\n- **Lint**: `npm run format:check`\n- **Fix linting**: `npm run lint:fix`\n- **Release dry run**: `npx semantic-release --no-ci`\n- **Coverage**: Tests include coverage reporting via c8\n\n## Code Style\n\n- **Node.js Version**: 20.8.1+\n- **Module type**: ES modules (`\"type\": \"module\"`)\n- **Formatting**: Prettier with 120 character line width and ES5 trailing commas\n- **Testing**: AVA test framework\n- **Coverage**: c8 for code coverage\n\n## Development Guidelines\n\n- **Perform minimal changes**: Focus on the specific issue and make the smallest possible changes\n- **Focus on reviewers**: Write clear, understandable code that is easy to review\n- **Use semantic commits**: Follow conventional commit format (e.g., `feat:`, `fix:`, `docs:`, `test:`)\n- **Run tests and formatting before committing**: Always run `npm test` and `npm run format:check` before making commits\n\n## Project Structure\n\n- `src/` - Core library modules\n- `test/` - Test files (using AVA)\n- `index.js` - Main entry point\n- Configuration files support semantic-release conventions\n\n## Testing Requirements\n\n- All changes must maintain or improve test coverage\n- Tests use nock for HTTP mocking\n- Integration tests verify GitLab API interactions\n- Run `npm test` to execute the full test suite\n\n## Semantic Release Integration\n\nThis is a semantic-release plugin, so changes should follow semantic versioning principles and conventional commit formats for automated releases.\n",
+    "after": "# Agent Guidelines for @semantic-release/gitlab\n\n## Commands\n\n- **Test**: `npm test` or `npm run test`\n- **Format code**: `npm run lint:fix`\n- **Fix linting**: `npm run lint:fix`\n- **Release dry run**: `npx semantic-release --no-ci`\n- **Coverage**: Tests include coverage reporting via c8\n\n## Code Style\n\n- **Node.js Version**: Requires Node.js >= 26.13 (see `engines.node` in package.json)\n- **Module type**: ES modules (`\"type\": \"module\"`)\n- **Formatting**: Prettier with 120 character line width and ES5 trailing commas\n- **Testing**: AVA test framework\n- **Coverage**: c8 for code coverage\n\n## Development Guidelines\n\n- **Perform minimal changes**: Focus on the specific issue and make the smallest possible changes\n- **Focus on reviewers**: Write clear, understandable code that is easy to review\n- **Use semantic commits**: Follow conventional commit format (e.g., `feat:`, `fix:`, `docs:`, `test:`)\n- **Run tests and formatting before committing**: Always run `npm test` and `npm run lint` before making commits\n\n## Project Structure\n\n- Source code lives in `lib/` (entry point `index.js`), tests in `test/`.\n- Configuration files support semantic-release conventions\n\n## Testing Requirements\n\n- All changes must maintain or improve test coverage\n- Tests use nock for HTTP mocking\n- Integration tests verify GitLab API interactions\n- Run `npm test` to execute the full test suite\n\n## Semantic Release Integration\n\nThis is a semantic-release plugin, so changes should follow semantic versioning principles and conventional commit formats for automated releases.\n",
+    "unified": "diff --git a/AGENTS.md b/AGENTS.md\nindex 7410811..d0afac0 100644\n--- a/AGENTS.md\n+++ b/AGENTS.md\n@@ -3,14 +3,14 @@\n ## Commands\n \n - **Test**: `npm test` or `npm run test`\n-- **Lint**: `npm run format:check`\n+- **Format code**: `npm run lint:fix`\n - **Fix linting**: `npm run lint:fix`\n - **Release dry run**: `npx semantic-release --no-ci`\n - **Coverage**: Tests include coverage reporting via c8\n \n ## Code Style\n \n-- **Node.js Version**: 20.8.1+\n+- **Node.js Version**: Requires Node.js >= 26.13 (see `engines.node` in package.json)\n - **Module type**: ES modules (`\"type\": \"module\"`)\n - **Formatting**: Prettier with 120 character line width and ES5 trailing commas\n - **Testing**: AVA test framework\n@@ -21,13 +21,11 @@\n - **Perform minimal changes**: Focus on the specific issue and make the smallest possible changes\n - **Focus on reviewers**: Write clear, understandable code that is easy to review\n - **Use semantic commits**: Follow conventional commit format (e.g., `feat:`, `fix:`, `docs:`, `test:`)\n-- **Run tests and formatting before committing**: Always run `npm test` and `npm run format:check` before making commits\n+- **Run tests and formatting before committing**: Always run `npm test` and `npm run lint` before making commits\n \n ## Project Structure\n \n-- `src/` - Core library modules\n-- `test/` - Test files (using AVA)\n-- `index.js` - Main entry point\n+- Source code lives in `lib/` (entry point `index.js`), tests in `test/`.\n - Configuration files support semantic-release conventions\n \n ## Testing Requirements\n"
+  },
+  "crashAudit": {
+    "checkpointsPersisted": 1,
+    "crashExitCode": 137,
+    "crashAfterStep": "tirion_fix",
+    "resumedFromCrash": true,
+    "skippedCompletedSteps": [
+      "start",
+      "scout_check",
+      "review_findings",
+      "tirion_fix"
+    ],
+    "checkpointNote": "state/crash-checkpoints/bk-e2e-001.json is removed by the runner once a resumed run succeeds, so the previews show the step records persisted in state/run-context-bk-e2e-001.json."
+  }
+}

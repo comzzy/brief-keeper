@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="description" content="Brief Keeper morning report: verified AGENTS.md repairs, crash-safe resume, and an honest list of what needs a human." />
+    <title>Brief Keeper — Morning Report</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to report</a>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a class="brand" href="#top" aria-label="Brief Keeper home">
+          <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="4">
+              <path d="M25 9h24a4 4 0 0 1 4 4v26"/>
+              <path d="M11 19h28a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z"/>
+            </g>
+            <path d="M18 31h18M18 39h12" stroke="currentColor" stroke-width="4"/>
+            <rect x="39" y="41" width="16" height="16" fill="#09090b"/>
+            <path d="M42 49.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="4"/>
+          </svg>
+          <span class="brand-name">Brief Keeper</span>
+        </a>
+        <nav class="nav" aria-label="Report sections">
+          <a href="#replay">Replay</a>
+          <a href="#repair">Repair</a>
+          <a href="#commands">Commands</a>
+          <a href="#review">Review</a>
+          <a href="#audit">Audit</a>
+        </nav>
+        <a class="topbar-pr mono" id="topbar-pr" href="https://github.com/comzzy/gitlab/pull/1" target="_blank" rel="noopener">PR #1 <span aria-hidden="true">↗</span></a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero wrap" id="top">
+        <div class="hero-grid">
+          <div class="hero-copy reveal">
+            <p class="kicker mono"><span class="dot ok"></span> Morning report · run <span data-f="runId">bk-e2e-001</span></p>
+            <h1>Instruction files,<br />checked overnight.<br /><span class="dim">Every claim backed by an exit code.</span></h1>
+            <p class="lede">Brief Keeper reads the <span class="mono">AGENTS.md</span> files coding agents rely on, runs the commands they document, repairs drift it can prove, and leaves one pull request for a person to review. This page is the record of shift <span class="mono" data-f="runId">bk-e2e-001</span>.</p>
+            <div class="hero-actions">
+              <a class="btn btn-solid" href="#replay">Replay the crash test</a>
+              <a class="btn" href="https://github.com/comzzy/brief-keeper" target="_blank" rel="noopener">Source on GitHub <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <aside class="ticket reveal" aria-label="Shift summary">
+            <div class="ticket-head mono">
+              <span>SHIFT TICKET</span>
+              <span class="status ok" data-f="status">succeeded</span>
+            </div>
+            <dl class="ticket-rows mono" id="ticket-rows"></dl>
+            <div class="ticket-foot mono">Times shown in WAT (UTC+1)</div>
+          </aside>
+        </div>
+        <ul class="metrics reveal" id="metrics" aria-label="Key results"></ul>
+      </section>
+
+      <section class="section wrap" id="replay">
+        <div class="section-head reveal">
+          <p class="kicker mono">01 · Crash safety</p>
+          <h2>Pull the plug, pick up where it stopped</h2>
+          <p class="section-sub">The run was killed with exit code 137 right after <span class="mono">tirion_fix</span>. Step through the recorded trace to see what the checkpoint kept and what the resume skipped.</p>
+        </div>
+        <div class="console reveal" id="console">
+          <div class="console-bar">
+            <div class="controls" role="group" aria-label="Replay controls">
+              <button class="ctl" id="rp-reset" type="button" aria-label="Reset replay" title="Reset">⟲</button>
+              <button class="ctl" id="rp-prev" type="button" aria-label="Previous step" title="Previous step">◀</button>
+              <button class="ctl ctl-play" id="rp-play" type="button" aria-pressed="false">▶ Play</button>
+              <button class="ctl" id="rp-next" type="button" aria-label="Next step" title="Next step">▶</button>
+            </div>
+            <div class="console-progress mono"><span id="rp-count">01 / 08</span></div>
+          </div>
+          <ol class="track" id="rp-track" aria-label="Workflow steps"></ol>
+          <div class="console-body">
+            <div class="step-detail" id="rp-detail" aria-live="polite"></div>
+            <div class="ckpt">
+              <div class="ckpt-head mono"><span id="rp-ckpt-name">checkpoint</span><button class="copy" type="button" data-copy-target="rp-json">Copy</button></div>
+              <pre class="code" id="rp-json" tabindex="0"></pre>
+            </div>
+          </div>
+        </div>
+        <p class="note mono reveal" id="ckpt-note"></p>
+      </section>
+
+      <section class="section wrap" id="repair">
+        <div class="section-head reveal">
+          <p class="kicker mono">02 · The repair</p>
+          <h2><span class="mono">AGENTS.md</span> on <span data-f="targetRepo">comzzy/gitlab</span></h2>
+          <p class="section-sub">Tirion committed <span class="mono">0ff409c</span> on branch <span class="mono" data-f="branch">brief-keeper/fix-d620127662</span>. One file changed: 4 lines added, 6 removed.</p>
+        </div>
+        <div class="findings reveal" id="findings"></div>
+        <div class="diff reveal">
+          <div class="diff-bar">
+            <div class="tabs" role="tablist" aria-label="Diff view">
+              <button role="tab" class="tab" id="tab-unified" aria-controls="diff-pane" aria-selected="true" type="button">Unified diff</button>
+              <button role="tab" class="tab" id="tab-before" aria-controls="diff-pane" aria-selected="false" type="button">Before (drifted)</button>
+              <button role="tab" class="tab" id="tab-after" aria-controls="diff-pane" aria-selected="false" type="button">After (verified)</button>
+            </div>
+            <span class="diff-meta mono" id="diff-meta">AGENTS.md · +4 −6</span>
+          </div>
+          <div class="diff-pane" id="diff-pane" role="tabpanel" aria-labelledby="tab-unified" tabindex="0"></div>
+        </div>
+        <div class="callout warn-edge reveal">
+          <span class="status warn">skipped_unsafe</span>
+          <p><span class="mono">npx semantic-release --no-ci</span> is still in <span class="mono">AGENTS.md</span>, unchanged. Brief Keeper never ran it because the guard flags <span class="mono">semantic-release</span> as dangerous, and it did not delete the line either. A maintainer decides whether that dry-run command belongs in the instructions.</p>
+        </div>
+      </section>
+
+      <section class="section wrap" id="commands">
+        <div class="section-head reveal">
+          <p class="kicker mono">03 · Proof</p>
+          <h2>Commands, before and after</h2>
+          <p class="section-sub">Each documented command was executed in a sandbox on <span class="mono">master</span>, then again on the fix branch.</p>
+        </div>
+        <div class="cmd-summary reveal" id="cmd-summary"></div>
+        <div class="table-wrap reveal">
+          <table class="cmds" id="cmd-table">
+            <thead>
+              <tr><th scope="col">Command</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Result</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section wrap" id="review">
+        <div class="section-head reveal">
+          <p class="kicker mono">04 · Honesty</p>
+          <h2>What went wrong, what was skipped, what needs a human</h2>
+          <p class="section-sub">Nothing below was hidden or marked as passed. If the shift could not verify something, it says so.</p>
+        </div>
+        <div class="honest" id="honest"></div>
+      </section>
+
+      <section class="section wrap" id="audit">
+        <div class="section-head reveal">
+          <p class="kicker mono">05 · Audit</p>
+          <h2>Crash &amp; resume audit</h2>
+        </div>
+        <div class="audit-grid">
+          <dl class="kv reveal" id="audit-kv"></dl>
+          <div class="log reveal">
+            <div class="ckpt-head mono"><span>runs/shift.jsonl</span><button class="copy" type="button" data-copy-target="shift-log">Copy</button></div>
+            <pre class="code" id="shift-log" tabindex="0"></pre>
+          </div>
+        </div>
+        <div class="cli reveal">
+          <p class="kicker mono">Reproduce it</p>
+          <div class="cli-row"><pre class="code" id="cli-1" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --once --run-id bk-e2e-001 --simulate-crash-after tirion_fix</pre><button class="copy" type="button" data-copy-target="cli-1">Copy</button></div>
+          <div class="cli-row"><pre class="code" id="cli-2" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --resume bk-e2e-001</pre><button class="copy" type="button" data-copy-target="cli-2">Copy</button></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <div class="brand">
+          <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="4">
+              <path d="M25 9h24a4 4 0 0 1 4 4v26"/>
+              <path d="M11 19h28a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z"/>
+            </g>
+            <path d="M18 31h18M18 39h12" stroke="currentColor" stroke-width="4"/>
+            <rect x="39" y="41" width="16" height="16" fill="#09090b"/>
+            <path d="M42 49.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="4"/>
+          </svg>
+          <span class="brand-name">Brief Keeper</span>
+        </div>
+        <p class="mono footer-meta" id="footer-meta"></p>
+        <div class="footer-links mono">
+          <a href="https://github.com/comzzy/brief-keeper" target="_blank" rel="noopener">comzzy/brief-keeper</a>
+          <a href="https://github.com/comzzy/gitlab/pull/1" target="_blank" rel="noopener">comzzy/gitlab#1</a>
+          <a href="/data/shift-report.json">shift-report.json</a>
+        </div>
+      </div>
+    </footer>
+    <noscript><p class="wrap">This report needs JavaScript to load the recorded shift data.</p></noscript>
+  </body>
+</html>

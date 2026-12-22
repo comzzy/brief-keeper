@@ -1,0 +1,598 @@
+import "./style.css";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// Render `backtick` spans in report text as inline code, escaping everything else.
+const rich = (s) => esc(s).replace(/\x60([^\x60]+)\x60/g, '<code class="inl">$1</code>');
+
+const WAT = "Africa/Lagos";
+const fmtTime = (iso) =>
+  iso ? new Intl.DateTimeFormat("en-GB", { timeZone: WAT, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(new Date(iso)) : "—";
+const fmtDate = (iso) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: WAT, day: "2-digit", month: "short", year: "numeric" }).format(new Date(iso));
+const short = (h, n = 7) => (h ? String(h).slice(0, n) : "—");
+const secs = (a, b) => ((new Date(b) - new Date(a)) / 1000).toFixed(1) + " s";
+
+function statusClass(status) {
+  if (status === "passed" || status === "succeeded" || status === "verified") return "ok";
+  if (status === "failed" || status === "crashed") return "bad";
+  if (!status) return "neutral";
+  return "warn";
+}
+
+async function load() {
+  const res = await fetch("/data/shift-report.json", { cache: "no-cache" });
+  if (!res.ok) throw new Error("shift-report.json " + res.status);
+  return res.json();
+}
+
+function fillStatic(d) {
+  const map = { runId: d.run.runId, status: d.run.status, targetRepo: d.run.targetRepo, branch: d.pullRequest.branch };
+  $$("[data-f]").forEach((el) => {
+    const v = map[el.dataset.f];
+    if (v != null) el.textContent = v;
+  });
+}
+
+function renderTicket(d) {
+  const pr = d.pullRequest;
+  const rows = [
+    ["Run", esc(d.run.runId)],
+    ["Date", esc(fmtDate(d.run.startedAt))],
+    ["Target", '<a href="' + esc(d.run.targetRepoUrl) + '" target="_blank" rel="noopener">' + esc(d.run.targetRepo) + "</a>"],
+    ["Started", esc(fmtTime(d.run.startedAt)) + " WAT"],
+    ["Finished", esc(fmtTime(d.run.finishedAt)) + " WAT"],
+    ["Duration", esc(d.run.duration)],
+    ["Model", esc(d.run.model.provider) + " / " + esc(d.run.model.model)],
+    ["Branch", esc(pr.branch)],
+    ["Commit", esc(short(pr.headSha))],
+    ["Pull request", '<a href="' + esc(pr.url) + '" target="_blank" rel="noopener">#' + pr.number + " " + esc(pr.title) + "</a>"],
+    ["Approval", '<span class="status warn">' + esc(d.approvalInbox.status) + "</span>"],
+  ];
+  $("#ticket-rows").innerHTML = rows.map(([k, v]) => "<div><dt>" + k + "</dt><dd>" + v + "</dd></div>").join("");
+}
+
+function renderMetrics(d) {
+  const c = d.verify.comparison;
+  const items = [
+    [c.findingsBefore + ' <small>→ ' + c.findingsAfter + "</small>", "Drift findings in AGENTS.md, before → after"],
+    [c.failedCommandsBefore + ' <small>→ ' + c.failedCommandsAfter + "</small>", "Failing documented commands, before → after"],
+    ["1 <small>PR</small>", "Opened, 0 duplicates after crash and resume"],
+    [d.project.tests.passed + "<small>/" + d.project.tests.total + "</small>", "Unit tests passing · " + d.project.coverage.lines + "% line coverage"],
+  ];
+  $("#metrics").innerHTML = items
+    .map(([v, l]) => '<li><div class="metric-value">' + v + '</div><div class="metric-label">' + esc(l) + "</div></li>")
+    .join("");
+}
+
+/* ---------------- Replay ---------------- */
+function buildSteps(d) {
+  const r = d.run;
+  const s = d.scout;
+  const log = r.shiftLog;
+  const resumeStart = log.find((e) => e.mode === "manual_resume" && e.event === "start");
+  const j = journal(d);
+  return [
+    {
+      id: "start",
+      name: "start",
+      time: r.startedAt,
+      state: "ok",
+      label: "completed",
+      title: "Shift started",
+      text: "Brief Keeper began a single pass over " + r.targetRepo + " with run id " + r.runId + ".",
+      facts: [["mode", "once"], ["repo", r.targetRepo], ["logged", fmtTime(log[0]?.timestamp) + " WAT"]],
+      ckptName: "runs/shift.jsonl · start",
+      ckpt: log[0],
+    },
+    {
+      id: "scout_check",
+      name: "scout_check",
+      time: s.at,
+      state: "ok",
+      label: "completed",
+      title: "Scout checked every claim",
+      text: "Parsed " + s.instructionFiles.join(", ") + " and compared its commands, paths and Node version against package.json and the real file tree. Found " + s.findings.length + " drift findings and 1 failing command.",
+      facts: [
+        ["elapsed", secs(r.startedAt, s.at) + " since start"],
+        ["findings", String(s.summary.totalFindings)],
+        ["failed cmds", String(s.summary.failedCommands)],
+        ["skipped", String(s.summary.skippedUnsafeCommands) + " unsafe"],
+      ],
+      ckptName: "run-context · steps.scout_check",
+      ckpt: {
+        step: "scout_check",
+        at: s.at,
+        defaultBranch: r.defaultBranch,
+        instructionFiles: s.instructionFiles,
+        claims: { commands: s.claims.commands, paths: s.claims.paths, nodeVersion: s.claims.nodeVersion },
+        findings: s.findings.map((f) => ({ category: f.category, severity: f.severity, claim: f.claim, actual: f.actual })),
+        summary: s.summary,
+      },
+    },
+    {
+      id: "review_findings",
+      name: "review_findings",
+      time: d.review.at,
+      state: "ok",
+      label: "completed",
+      title: "Reviewer triaged the evidence",
+      text: "The Omega Reviewer agent on " + r.model.model + " sorted the findings into " + d.review.triage.actionable_fix.length + " actionable fixes, " + d.review.triage.needs_human.length + " items for a human, and " + d.review.triage.skipped_unsafe.length + " unsafe command.",
+      facts: [
+        ["elapsed", secs(s.at, d.review.at) + " since scout"],
+        ["actionable", String(d.review.triage.actionable_fix.length)],
+        ["needs_human", String(d.review.triage.needs_human.length)],
+        ["fallback", String(d.review.usedFallback)],
+      ],
+      ckptName: "run-context · steps.review_findings",
+      ckpt: {
+        step: "review_findings",
+        at: d.review.at,
+        sessionId: d.review.sessionId,
+        usedFallback: d.review.usedFallback,
+        triage: {
+          actionable_fix: d.review.triage.actionable_fix.map((f) => f.id.slice(0, 12) + "… " + f.filePath),
+          needs_human: d.review.triage.needs_human.length,
+          skipped_unsafe: d.review.triage.skipped_unsafe,
+        },
+      },
+    },
+    {
+      id: "tirion_fix",
+      name: "tirion_fix",
+      time: d.fix.at,
+      state: "ok",
+      label: "completed",
+      title: "Tirion repaired AGENTS.md",
+      text: "Tirion edited only instruction files on branch " + d.fix.branch + " and committed “" + d.fix.commitMessage + "” as " + short(d.pullRequest.headSha) + ".",
+      facts: [
+        ["elapsed", secs(d.review.at, d.fix.at) + " since review"],
+        ["changed", d.fix.changedFiles.join(", ")],
+        ["instr. only", String(d.pullRequest.instructionFilesOnly)],
+        ["tirion exit", String(d.fix.tirionExitCode)],
+      ],
+      ckptName: "run-context · steps.tirion_fix",
+      ckpt: {
+        step: "tirion_fix",
+        at: d.fix.at,
+        branch: d.fix.branch,
+        findingHash: d.pullRequest.findingHash,
+        changedFiles: d.fix.changedFiles,
+        instructionFilesOnly: d.pullRequest.instructionFilesOnly,
+        committed: d.fix.committed,
+        commitMessage: d.fix.commitMessage,
+        tirion: { exitCode: d.fix.tirionExitCode, session_id: d.fix.tirionSessionId },
+      },
+    },
+    {
+      id: "crash",
+      name: "SIGKILL 137",
+      time: null,
+      state: "bad",
+      label: "exit 137",
+      crash: true,
+      title: "Process killed after tirion_fix",
+      text: "The pull-the-plug test stopped the process with exit code 137 right after tirion_fix. The checkpoint had already been flushed to state/crash-checkpoints/" + r.runId + ".json, so the finished work survived.",
+      facts: [
+        ["exit code", "137"],
+        ["after step", d.crashAudit.crashAfterStep],
+        ["checkpoints", String(d.crashAudit.checkpointsPersisted) + " persisted"],
+      ],
+      ckptName: "checkpoint flushed to disk",
+      ckpt: {
+        file: "state/crash-checkpoints/" + r.runId + ".json",
+        runId: r.runId,
+        completedNodeIds: r.skippedCompletedSteps,
+        exitCode: 137,
+        note: "completed steps recorded by the resume",
+      },
+    },
+    {
+      id: "resume",
+      name: "resume",
+      time: r.resumedAt,
+      state: "ok",
+      label: "resumed",
+      title: "Omega resumed from disk",
+      text: "Resuming " + r.runId + " loaded the checkpoint and skipped the " + r.skippedCompletedSteps.length + " steps that had already completed, so Tirion was not asked to redo the repair.",
+      facts: [
+        ["mode", resumeStart?.mode ?? "manual_resume"],
+        ["skipped", r.skippedCompletedSteps.join(", ")],
+      ],
+      ckptName: "run-context · resume",
+      ckpt: {
+        resumedFromCheckpoint: r.resumedFromCheckpoint,
+        resumedFromRunId: r.runId,
+        resumedAt: r.resumedAt,
+        skippedCompletedSteps: r.skippedCompletedSteps,
+      },
+    },
+    {
+      id: "verify_and_gate",
+      name: "verify_and_gate",
+      time: d.verify.at,
+      state: "ok",
+      label: "completed",
+      title: "Re-ran commands and checked the gate",
+      text: "Every documented command was run again on the fix branch. Failing commands went from " + d.verify.comparison.failedCommandsBefore + " to " + d.verify.comparison.failedCommandsAfter + ". SonarQube Cloud is " + d.verify.sonar.status + ", which is recorded as-is and not counted as a pass.",
+      facts: [
+        ["elapsed", secs(r.resumedAt, d.verify.at) + " since resume"],
+        ["failed after", String(d.verify.comparison.failedCommandsAfter)],
+        ["findings", d.verify.comparison.findingsBefore + " → " + d.verify.comparison.findingsAfter],
+        ["sonar", d.verify.sonar.status],
+      ],
+      ckptName: "run-context · steps.verify_and_gate",
+      ckpt: {
+        step: "verify_and_gate",
+        at: d.verify.at,
+        comparison: {
+          failedCommandsBefore: d.verify.comparison.failedCommandsBefore,
+          failedCommandsAfter: d.verify.comparison.failedCommandsAfter,
+          findingsBefore: d.verify.comparison.findingsBefore,
+          findingsAfter: d.verify.comparison.findingsAfter,
+        },
+        after: d.verify.after.summary,
+        sonar: { status: d.verify.sonar.status, passed: d.verify.sonar.passed, reason: d.verify.sonar.reason },
+      },
+    },
+    {
+      id: "open_pr_and_queue",
+      name: "PR #1 opened",
+      time: d.pullRequest.createdAt,
+      state: "ok",
+      label: "queued",
+      title: "One pull request, queued for review",
+      text: "Brief Keeper opened " + d.run.targetRepo + "#" + d.pullRequest.number + " and placed it in the Approval Inbox as " + d.approvalInbox.status + ". The idempotency journal holds exactly 1 entry for this finding, so a replay cannot open a second PR.",
+      facts: [
+        ["elapsed", secs(d.verify.at, d.pullRequest.createdAt) + " since verify"],
+        ["pr", d.pullRequest.url.replace("https://github.com/", "")],
+        ["journal", "1 entry"],
+        ["approval", d.approvalInbox.status],
+      ],
+      ckptName: "state/idempotency-journal.json",
+      ckpt: j,
+    },
+  ];
+}
+
+function journal(d) {
+  return d.idempotencyJournal;
+}
+
+function highlightJson(obj) {
+  const json = JSON.stringify(obj, null, 2);
+  return esc(json).replace(
+    /(&quot;(?:\\.|[^&\\]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g,
+    (m, str, colon, lit) => {
+      if (str) return colon ? '<span class="j-key">' + str + "</span>" + colon : '<span class="j-str">' + str + "</span>";
+      return '<span class="j-num">' + m + "</span>";
+    },
+  );
+}
+
+function setupReplay(d) {
+  const steps = buildSteps(d);
+  const track = $("#rp-track");
+  track.innerHTML = steps
+    .map(
+      (s, i) =>
+        '<li data-i="' + i + '" class="' + (s.crash ? "crash" : "") + '" tabindex="0" role="button" aria-label="Go to step ' + (i + 1) + ": " + esc(s.name) + '">' +
+        '<span class="node"></span><span class="t-name">' + esc(s.name) + '</span><span class="t-time">' + (s.time ? fmtTime(s.time) : "exit 137") + "</span></li>",
+    )
+    .join("");
+  let idx = 0;
+  let timer = null;
+  const playBtn = $("#rp-play");
+
+  function show(i, animate = true) {
+    idx = Math.max(0, Math.min(steps.length - 1, i));
+    const s = steps[idx];
+    $$("li", track).forEach((li, k) => {
+      li.classList.toggle("done", k < idx);
+      li.classList.toggle("current", k === idx);
+      if (k === idx) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+    $("#rp-count").textContent = String(idx + 1).padStart(2, "0") + " / " + String(steps.length).padStart(2, "0");
+    const detail = $("#rp-detail");
+    detail.innerHTML =
+      '<div class="sd-kicker"><span>STEP ' + String(idx + 1).padStart(2, "0") + "</span><span>" + (s.time ? fmtTime(s.time) + " WAT" : "simulated crash") + '</span><span class="status ' + s.state + '">' + esc(s.label) + "</span></div>" +
+      "<h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p>" +
+      '<dl class="sd-facts">' + s.facts.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>";
+    $("#rp-ckpt-name").textContent = s.ckptName;
+    const pre = $("#rp-json");
+    pre.innerHTML = highlightJson(s.ckpt);
+    if (animate) {
+      for (const el of [detail, pre]) {
+        el.classList.remove("swap");
+        void el.offsetWidth;
+        el.classList.add("swap");
+      }
+    }
+    $("#rp-prev").disabled = idx === 0;
+    $("#rp-next").disabled = idx === steps.length - 1;
+  }
+
+  function stop() {
+    if (timer) clearInterval(timer);
+    timer = null;
+    playBtn.textContent = "▶ Play";
+    playBtn.setAttribute("aria-pressed", "false");
+  }
+  function play() {
+    if (idx === steps.length - 1) show(0);
+    playBtn.textContent = "❚❚ Pause";
+    playBtn.setAttribute("aria-pressed", "true");
+    timer = setInterval(() => {
+      if (idx >= steps.length - 1) return stop();
+      show(idx + 1);
+      if (idx === steps.length - 1) stop();
+    }, 2200);
+  }
+  playBtn.addEventListener("click", () => (timer ? stop() : play()));
+  $("#rp-next").addEventListener("click", () => { stop(); show(idx + 1); });
+  $("#rp-prev").addEventListener("click", () => { stop(); show(idx - 1); });
+  $("#rp-reset").addEventListener("click", () => { stop(); show(0); });
+  $$("li", track).forEach((li) => {
+    const go = () => { stop(); show(Number(li.dataset.i)); };
+    li.addEventListener("click", go);
+    li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  show(0, false);
+  $("#ckpt-note").textContent = "Source: " + d.crashAudit.checkpointNote;
+}
+
+/* ---------------- Diff ---------------- */
+function setupDiff(d) {
+  const pane = $("#diff-pane");
+  const tabs = { unified: $("#tab-unified"), before: $("#tab-before"), after: $("#tab-after") };
+
+  const line = (cls, no, mk, tx) =>
+    '<div class="ln ' + cls + '"><span class="no">' + no + '</span><span class="mk">' + mk + '</span><span class="tx">' + esc(tx) + "</span></div>";
+
+  function unified() {
+    const lines = d.diff.unified.replace(/\n$/, "").split("\n");
+    let o = 0, n = 0;
+    const out = [];
+    for (const l of lines) {
+      const h = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+      if (h) { o = Number(h[1]); n = Number(h[2]); out.push(line("hunk", "", "", l)); continue; }
+      if (/^(diff |index |--- |\+\+\+ )/.test(l)) { out.push(line("meta", "", "", l)); continue; }
+      if (l.startsWith("-")) out.push(line("del", o++, "−", l.slice(1)));
+      else if (l.startsWith("+")) out.push(line("add", n++, "+", l.slice(1)));
+      else { out.push(line("", o++, " ", l.slice(1))); n++; }
+    }
+    return out.join("");
+  }
+  function whole(text, marks, cls) {
+    return text.replace(/\n$/, "").split("\n").map((l, i) => line(marks.has(i + 1) ? cls : "", i + 1, marks.has(i + 1) ? (cls === "del" ? "−" : "+") : " ", l)).join("");
+  }
+  // Changed line numbers, derived from the real patch hunks.
+  function changed() {
+    const del = new Set(), add = new Set();
+    let o = 0, n = 0;
+    for (const l of d.diff.unified.split("\n")) {
+      const h = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+      if (h) { o = Number(h[1]); n = Number(h[2]); continue; }
+      if (/^(diff |index |--- |\+\+\+ )/.test(l) || (!o && !n)) continue;
+      if (l.startsWith("-")) del.add(o++);
+      else if (l.startsWith("+")) add.add(n++);
+      else if (l.startsWith(" ")) { o++; n++; }
+    }
+    return { del, add };
+  }
+  const ch = changed();
+  const views = {
+    unified: () => unified(),
+    before: () => whole(d.diff.before, ch.del, "del"),
+    after: () => whole(d.diff.after, ch.add, "add"),
+  };
+  function select(key) {
+    for (const [k, t] of Object.entries(tabs)) t.setAttribute("aria-selected", String(k === key));
+    pane.setAttribute("aria-labelledby", "tab-" + key);
+    pane.innerHTML = '<div class="lines">' + views[key]() + "</div>";
+    pane.classList.remove("swap");
+    void pane.offsetWidth;
+    pane.classList.add("swap");
+  }
+  for (const [k, t] of Object.entries(tabs)) {
+    t.addEventListener("click", () => select(k));
+    t.addEventListener("keydown", (e) => {
+      const keys = Object.keys(tabs);
+      const i = keys.indexOf(k);
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        const nk = keys[(i + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length];
+        tabs[nk].focus();
+        select(nk);
+      }
+    });
+  }
+  pane.innerHTML = '<div class="lines">' + unified() + "</div>";
+}
+
+function renderFindings(d) {
+  const fixes = {
+    missing_script: "npm run lint:fix / npm run lint",
+    node_version_mismatch: ">= 26.13",
+    missing_path: "lib/",
+  };
+  $("#findings").innerHTML = d.scout.findings
+    .map(
+      (f) =>
+        '<article class="finding"><div class="f-top"><span>' + esc(f.category) + '</span><span>severity ' + esc(f.severity) + "</span></div>" +
+        '<div class="f-change"><span class="f-from">' + esc(f.claim) + '</span><span aria-hidden="true">→</span><span class="f-to">' + esc(fixes[f.category] ?? "") + "</span></div>" +
+        '<p class="f-msg">' + esc(f.message) + "</p></article>",
+    )
+    .join("");
+}
+
+/* ---------------- Commands ---------------- */
+function cell(side) {
+  if (!side) return '<span class="cell"><span class="status neutral">not run</span></span>';
+  const exit = side.exitCode == null ? "" : '<span class="exit">exit ' + side.exitCode + "</span>";
+  return '<span class="cell"><span class="status ' + statusClass(side.status) + '">' + esc(side.status) + "</span>" + exit + "</span>";
+}
+
+function renderCommands(d) {
+  const c = d.verify.comparison;
+  $("#cmd-summary").innerHTML =
+    "<span>Failing commands <b>" + c.failedCommandsBefore + " → " + c.failedCommandsAfter + "</b></span>" +
+    "<span>Findings <b>" + c.findingsBefore + " → " + c.findingsAfter + "</b></span>" +
+    "<span>Checked before <b>" + fmtTime(d.verify.before.checkedAt) + " WAT</b></span>" +
+    "<span>Checked after <b>" + fmtTime(d.verify.after.checkedAt) + " WAT</b></span>";
+  const notes = {
+    "npm run format:check": "Script missing from package.json. AGENTS.md now points to scripts that exist.",
+    "npm run lint": "Replacement check, passes on the fix branch.",
+    "npx semantic-release --no-ci": "Never executed: dangerous command detected.",
+  };
+  $("table.cmds tbody").innerHTML = c.entries
+    .map((e) => {
+      const note = notes[e.command] ?? (e.before?.status === "passed" && e.after?.status === "passed" ? "Still passing." : "");
+      return (
+        '<tr><td class="cmd">' + esc(e.command) + '</td><td data-label="Before">' + cell(e.before) + '</td><td data-label="After">' + cell(e.after) + '</td><td data-label="Result"><span class="result-text">' + esc(note) + "</span></td></tr>"
+      );
+    })
+    .join("");
+}
+
+/* ---------------- Honest report ---------------- */
+function group(title, badge, cls, body) {
+  return '<section class="h-group"><div class="h-head"><h3>' + title + '</h3><span class="status ' + cls + '">' + esc(badge) + "</span></div>" + body + "</section>";
+}
+
+function renderHonest(d) {
+  const skipped = d.review.triage.skipped_unsafe;
+  const needs = d.review.triage.needs_human;
+  const sonar = d.verify.sonar;
+  const after = d.verify.after.findings;
+  const html = [
+    group(
+      "Skipped as unsafe",
+      skipped.length + " command",
+      "warn",
+      '<ul class="h-list">' + skipped.map((s, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + '</span><div><p><code class="inl">' + esc(s.command) + "</code> was not executed.</p><span class=\"h-src\">" + esc(s.reason) + "</span></div></li>").join("") + "</ul>",
+    ),
+    group(
+      "Needs human review",
+      needs.length + " items",
+      "warn",
+      '<ul class="h-list">' + needs.map((n, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + "</span><div><p>" + rich(n.message) + '</p><span class="h-src">source: ' + esc(n.source) + "</span></div></li>").join("") + "</ul>",
+    ),
+    group(
+      "Still flagged after the repair",
+      after.length + " finding",
+      "warn",
+      '<ul class="h-list">' + after.map((f, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + "</span><div><p>" + esc(f.message) + ". The new Node.js line cites <code class=\"inl\">engines.node</code> in package.json, and the checker reads that dotted name as a file path. It looks like a false positive, but it is counted, not hidden.</p><span class=\"h-src\">" + esc(f.category) + " · " + esc(f.id) + "</span></div></li>").join("") + "</ul>",
+    ),
+    group(
+      "SonarQube Cloud quality gate",
+      sonar.status,
+      "warn",
+      '<div class="h-body">Gate result: <span class="mono">' + esc(String(sonar.passed)) + "</span>. " + esc(sonar.reason) + ". No gate result is claimed, so this is <strong>not</strong> a pass. The repository itself ships <span class=\"mono\">sonar-project.properties</span> and a CI job that scans once <span class=\"mono\">SONAR_TOKEN</span> is set.</div>",
+    ),
+    group(
+      "Approval Inbox",
+      d.approvalInbox.status,
+      "warn",
+      '<div class="h-body">PR <a href="' + esc(d.approvalInbox.prUrl) + '" target="_blank" rel="noopener">#' + d.pullRequest.number + "</a> is queued as <span class=\"mono\">" + esc(d.approvalInbox.status) + "</span> since " + fmtTime(d.approvalInbox.createdAt) + " WAT. Brief Keeper never merges its own pull requests; a person reviews and merges.</div>",
+    ),
+    group(
+      "Errors and warnings during the shift",
+      d.run.warnings.length ? d.run.warnings.length + " recorded" : "none recorded",
+      d.run.warnings.length ? "warn" : "ok",
+      '<div class="h-body">' + (d.run.warnings.length ? d.run.warnings.map(esc).join("<br>") : "None recorded.") + "</div>",
+    ),
+  ];
+  $("#honest").innerHTML = html.join("");
+}
+
+/* ---------------- Audit ---------------- */
+function renderAudit(d) {
+  const a = d.crashAudit;
+  const rows = [
+    ["Checkpoints persisted", String(a.checkpointsPersisted)],
+    ["Resumed from a crash", a.resumedFromCrash ? "yes, run " + d.run.runId : "no"],
+    ["Crash exit code", String(a.crashExitCode) + " (simulated after " + a.crashAfterStep + ")"],
+    ["Completed steps skipped on resume", d.run.skippedCompletedSteps.join(", ")],
+    ["Idempotency replays", d.run.idempotentReplays.length ? String(d.run.idempotentReplays.length) : "none, no recorded finding was replayed"],
+    ["Pull requests for this finding", "1 · " + d.pullRequest.url.replace("https://github.com/", "")],
+    ["Finding key", d.pullRequest.findingKey],
+    ["Approval id", d.approvalInbox.id],
+  ];
+  $("#audit-kv").innerHTML = rows.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("");
+  $("#shift-log").textContent = d.run.shiftLog.map((e) => JSON.stringify(e)).join("\n");
+  $("#footer-meta").textContent = "MIT · " + d.project.tests.passed + "/" + d.project.tests.total + " tests · " + d.project.coverage.lines + "% lines · Tirion " + d.project.stack.tirion + " · Omega " + d.project.stack.omega;
+}
+
+/* ---------------- Copy + reveal + nav ---------------- */
+function setupCopy() {
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-copy-target]");
+    if (!btn) return;
+    const el = document.getElementById(btn.dataset.copyTarget);
+    const text = el ? el.textContent : "";
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    const prev = btn.dataset.label ?? btn.textContent;
+    btn.dataset.label = prev;
+    btn.textContent = "Copied";
+    btn.classList.add("copied");
+    setTimeout(() => { btn.textContent = prev; btn.classList.remove("copied"); }, 1600);
+  });
+}
+
+function setupReveal() {
+  const els = $$(".reveal");
+  els.forEach((el, i) => el.style.setProperty("--d", (i % 4) * 70 + "ms"));
+  if (!("IntersectionObserver" in window)) { els.forEach((el) => el.classList.add("in")); return; }
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  els.forEach((el) => io.observe(el));
+}
+
+function setupNav() {
+  const links = $$(".nav a");
+  const sections = links.map((a) => $(a.getAttribute("href"))).filter(Boolean);
+  if (!("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      if (!en.isIntersecting) continue;
+      links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id));
+    }
+  }, { rootMargin: "-30% 0px -60% 0px" });
+  sections.forEach((s) => io.observe(s));
+}
+
+load()
+  .then((d) => {
+    fillStatic(d);
+    renderTicket(d);
+    renderMetrics(d);
+    setupReplay(d);
+    renderFindings(d);
+    setupDiff(d);
+    renderCommands(d);
+    renderHonest(d);
+    renderAudit(d);
+    setupCopy();
+    setupReveal();
+    setupNav();
+    document.documentElement.dataset.ready = "true";
+  })
+  .catch((err) => {
+    console.error(err);
+    $("#main").insertAdjacentHTML("afterbegin", '<p class="wrap">Could not load the shift report data.</p>');
+  });

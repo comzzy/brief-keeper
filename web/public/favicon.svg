@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Brief Keeper logo">
+  <rect width="64" height="64" fill="#09090b"/>
+  <g fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="miter">
+    <path d="M25 9h24a4 4 0 0 1 4 4v26"/>
+    <path d="M11 19h28a4 4 0 0 1 4 4v28a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4z"/>
+  </g>
+  <path d="M18 31h18M18 39h12" stroke="#ffffff" stroke-width="4" stroke-linecap="square"/>
+  <rect x="39" y="41" width="16" height="16" fill="#09090b"/>
+  <path d="M42 49.5l4 4 8-9" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
