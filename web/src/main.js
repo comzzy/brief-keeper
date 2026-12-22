@@ -24,10 +24,32 @@ function statusClass(status) {
   return "warn";
 }
 
+// The Morning Report is loaded from the live backend, which reads the published
+// shift-report.json straight from comzzy/brief-keeper main on GitHub.
+let LIVE = null;
 async function load() {
-  const res = await fetch("/data/shift-report.json", { cache: "no-cache" });
-  if (!res.ok) throw new Error("shift-report.json " + res.status);
-  return res.json();
+  const res = await fetch("/api/live-status", { cache: "no-store" });
+  if (!res.ok) throw new Error("/api/live-status " + res.status);
+  const live = await res.json();
+  if (!live || !live.shiftReport || !live.shiftReport.report) {
+    throw new Error("live shift report unavailable" + (live && live.fallbackReason ? ": " + live.fallbackReason : ""));
+  }
+  LIVE = live;
+  const report = live.shiftReport.report;
+  report.__live = live;
+  return report;
+}
+
+function applyLiveToReport(d) {
+  const live = d.__live;
+  if (!live) return;
+  // Overlay the live PR state from GitHub onto the recorded ticket.
+  const pr = live.pullRequest;
+  if (pr) {
+    const link = [...document.querySelectorAll("#ticket-rows a")].find((a) => a.href === d.pullRequest.url);
+    if (link) link.insertAdjacentHTML("afterend", ' <span class="status ' + (pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral") + '" id="ticket-pr-live">' + esc(pr.merged ? "merged" : pr.state) + " · live</span>");
+    d.pullRequest.state = pr.merged ? "merged" : pr.state;
+  }
 }
 
 function fillStatic(d) {
@@ -576,10 +598,185 @@ function setupNav() {
   sections.forEach((s) => io.observe(s));
 }
 
+
+/* ---------------- Live backend status + drift scanner ---------------- */
+const fmtStamp = (iso) => (iso ? fmtDate(iso) + " " + fmtTime(iso) + " WAT" : "—");
+
+async function fetchJson(url, options) {
+  const res = await fetch(url, { cache: "no-store", ...(options || {}) });
+  let body = null;
+  try { body = await res.json(); } catch { body = null; }
+  return { status: res.status, ok: res.ok, body };
+}
+
+function setPill(state, text) {
+  const pill = $("#live-pill");
+  pill.classList.remove("is-live", "is-warn", "is-bad");
+  if (state) pill.classList.add(state);
+  $("#live-pill-text").textContent = text;
+}
+
+let liveBusy = false;
+async function refreshLiveStatus() {
+  if (liveBusy) return;
+  liveBusy = true;
+  const btn = $("#live-refresh");
+  btn.disabled = true;
+  btn.textContent = "Refreshing…";
+  setPill("", "Live backend · connecting…");
+  try {
+    const [health, live] = await Promise.all([
+      fetchJson("/api/health").catch(() => ({ ok: false, status: 0, body: null })),
+      fetchJson("/api/live-status").catch(() => ({ ok: false, status: 0, body: null })),
+    ]);
+    const h = health.body;
+    $("#live-backend").innerHTML = h && h.ok
+      ? '<span class="status ok">ok</span> ' + esc(h.service) + " · Node " + esc(h.nodeVersion) + " · GitHub API " + (h.githubReachable ? "reachable" : "unreachable")
+      : '<span class="status bad">unreachable</span> /api/health returned ' + esc(health.status || "network error");
+
+    const d = live.body;
+    if (!live.ok || !d || !d.ok) {
+      setPill("is-bad", "Live backend · unavailable");
+      for (const id of ["#live-pr", "#live-commit", "#live-shift", "#live-sonar", "#live-report"]) $(id).textContent = "Unavailable";
+      $("#live-synced").textContent = fmtStamp(new Date().toISOString());
+      return;
+    }
+    const pr = d.pullRequest;
+    $("#live-pr").innerHTML = pr
+      ? '<span class="status ' + (pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral") + '">' + esc(pr.merged ? "merged" : pr.state) + "</span> " +
+        '<a href="' + esc(pr.html_url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + " " + esc(pr.title) + "</a>" +
+        '<span class="live-sub">' + esc(pr.changed_files ?? "—") + " file · +" + esc(pr.additions ?? "—") + " −" + esc(pr.deletions ?? "—") + " · updated " + esc(fmtStamp(pr.updated_at)) + "</span>"
+      : '<span class="status warn">unavailable</span>';
+    const c = d.latestCommit;
+    $("#live-commit").innerHTML = c
+      ? '<a href="' + esc(c.html_url) + '" target="_blank" rel="noopener">' + esc(c.shortSha) + "</a> " + esc(c.message || "") + '<span class="live-sub">' + esc(fmtStamp(c.date)) + "</span>"
+      : '<span class="status warn">unavailable</span>';
+    const sl = d.shiftLog;
+    $("#live-shift").innerHTML = !sl
+      ? '<span class="status warn">unavailable</span>'
+      : sl.present
+        ? esc(sl.lineCount) + " lines · last entry " + esc(fmtStamp(sl.lastTimestamp))
+        : '<span class="status neutral">not published</span><span class="live-sub">' + esc(sl.note || "") + "</span>";
+    const sr = d.shiftReport;
+    const mr = d.morningReport;
+    $("#live-report").innerHTML = sr
+      ? '<span class="status ok">loaded</span> <a href="' + esc(sr.url) + '" target="_blank" rel="noopener">' + esc(sr.path) + "</a>" +
+        '<span class="live-sub">run ' + esc(sr.report?.run?.runId ?? "—") + " · generated " + esc(fmtStamp(sr.report?.generatedAt)) +
+        (mr ? ' · <a href="' + esc(mr.url) + '" target="_blank" rel="noopener">' + esc(mr.path) + "</a> (" + esc(mr.lines) + " lines)" : "") + "</span>"
+      : '<span class="status warn">unavailable</span>';
+    const so = d.sonar || {};
+    const soClass = so.status === "OK" ? "ok" : so.status === "ERROR" ? "bad" : so.status === "not_configured" ? "neutral" : "warn";
+    $("#live-sonar").innerHTML = '<span class="status ' + soClass + '">' + esc(so.status || "unknown") + "</span>" + (so.note ? '<span class="live-sub">' + esc(so.note) + "</span>" : "");
+    $("#live-synced").innerHTML = esc(fmtStamp(d.fetchedAt)) + '<span class="live-sub">source: ' + esc(d.source) + (d.fallbackReason ? " · " + esc(d.fallbackReason) : "") + "</span>";
+
+    if (d.fallback) setPill("is-warn", "Live backend · partial (GitHub fallback)");
+    else if (h && h.ok) setPill("is-live", "Live backend · connected");
+    else setPill("is-warn", "Live status loaded · health check failed");
+  } finally {
+    liveBusy = false;
+    btn.disabled = false;
+    btn.textContent = "Refresh live status";
+  }
+}
+
+function setupLiveStatus() {
+  $("#live-refresh").addEventListener("click", () => { refreshLiveStatus(); });
+  refreshLiveStatus();
+}
+
+const SEV_CLASS = { high: "bad", medium: "warn", low: "neutral" };
+
+function renderScanError(status, body) {
+  const code = body && body.error ? body.error : "http_" + status;
+  const msg = body && body.message ? body.message : "The scan request failed (HTTP " + status + ").";
+  $("#scan-result").innerHTML =
+    '<div class="scan-state bad-edge" id="scan-error" data-error="' + esc(code) + '"><span class="status bad">' + esc(code) + "</span><p>" + esc(msg) + "</p></div>";
+}
+
+function renderScan(d) {
+  const s = d.summary || {};
+  const head =
+    '<div class="scan-summary" id="scan-summary">' +
+    '<div class="scan-title"><a class="mono" href="' + esc(d.repoUrl) + '" target="_blank" rel="noopener">' + esc(d.repo) + "</a>" +
+    '<span class="mono scan-ref">@ ' + esc(d.ref) + (d.ref === d.defaultBranch ? " (default)" : "") + "</span></div>" +
+    '<dl class="scan-stats mono">' +
+    "<div><dt>Instruction files</dt><dd>" + (d.instructionFilesFound.length ? esc(d.instructionFilesFound.join(", ")) : '<span class="status neutral">none found</span>') + "</dd></div>" +
+    "<div><dt>Drift findings</dt><dd>" + esc(s.totalFindings ?? 0) + "</dd></div>" +
+    "<div><dt>Safe commands</dt><dd>" + esc(s.safeAllowlisted ?? 0) + "</dd></div>" +
+    "<div><dt>skipped_unsafe</dt><dd>" + esc(s.skippedUnsafe ?? 0) + "</dd></div>" +
+    "<div><dt>engines.node</dt><dd>" + esc(d.repository?.enginesNode ?? "—") + "</dd></div>" +
+    "<div><dt>Scanned</dt><dd>" + esc(fmtStamp(d.scannedAt)) + "</dd></div>" +
+    "</dl></div>";
+
+  let findingsHtml;
+  if (d.instructionFilesFound.length === 0) {
+    findingsHtml = '<div class="scan-state" id="scan-no-instructions"><span class="status neutral">no instruction files</span><p>' + esc(d.message || "No instruction files found.") + "</p></div>";
+  } else if (d.findings.length === 0) {
+    findingsHtml = '<div class="scan-state ok-edge" id="scan-clean"><span class="status ok">no drift</span><p>Every claim in ' + esc(d.instructionFilesFound.join(", ")) + " matches the repository at " + esc(d.ref) + ".</p></div>";
+  } else {
+    findingsHtml = '<ul class="scan-findings" id="scan-findings">' + d.findings.map((f) =>
+      '<li><div class="sf-top"><span class="status ' + (SEV_CLASS[f.severity] || "neutral") + '">' + esc(f.category) + '</span><span class="mono sf-file">' + esc(f.filePath) + " · " + esc(f.severity) + "</span></div>" +
+      "<p>" + esc(f.message) + "</p>" +
+      '<p class="mono sf-fix"><span>Suggested fix:</span> ' + esc(f.suggestedFix || "—") + "</p></li>").join("") + "</ul>";
+  }
+
+  const cmdsHtml = d.commands.length === 0 ? "" :
+    '<div class="table-wrap scan-cmds"><table class="cmds" id="scan-commands"><thead><tr><th scope="col">Documented command</th><th scope="col">Classification</th><th scope="col">Reason</th></tr></thead><tbody>' +
+    d.commands.map((c) =>
+      '<tr><td class="cmd mono" data-label="Command">' + esc(c.command) + '</td><td data-label="Classification"><span class="status ' + (c.safe ? "ok" : "warn") + '">' + esc(c.classification) + '</span></td><td data-label="Reason">' + esc(c.reason) + "</td></tr>").join("") +
+    "</tbody></table></div>";
+
+  $("#scan-result").innerHTML = head +
+    '<h3 class="scan-h mono">Findings</h3>' + findingsHtml +
+    (cmdsHtml ? '<h3 class="scan-h mono">Documented commands · classified, not executed</h3>' + cmdsHtml : "") +
+    '<p class="note mono">Engine: ' + esc(d.engine) + "</p>";
+}
+
+let scanBusy = false;
+async function runScan(repo, ref) {
+  if (scanBusy) return;
+  const value = String(repo || "").trim();
+  const btn = $("#scan-run");
+  if (value === "") {
+    renderScanError(400, { error: "missing_repo", message: "Enter a repository in the form owner/repo." });
+    return;
+  }
+  scanBusy = true;
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  $("#scan-result").setAttribute("aria-busy", "true");
+  $("#scan-result").innerHTML = '<div class="scan-state loading" id="scan-loading"><span class="scan-spinner" aria-hidden="true"></span><p class="mono">Scanning ' + esc(value) + (ref ? " @ " + esc(ref) : "") + " live via /api/scan…</p></div>";
+  try {
+    const payload = ref ? { repo: value, ref } : { repo: value };
+    const r = await fetchJson("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (r.ok && r.body && r.body.ok) renderScan(r.body);
+    else renderScanError(r.status, r.body);
+  } catch {
+    renderScanError(0, { error: "network_error", message: "Could not reach /api/scan. Check your connection and try again." });
+  } finally {
+    scanBusy = false;
+    btn.disabled = false;
+    btn.textContent = "Run live scan";
+    $("#scan-result").removeAttribute("aria-busy");
+  }
+}
+
+function setupScanner() {
+  $("#scan-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    runScan($("#scan-repo").value);
+  });
+  $$(".chip").forEach((chip) => chip.addEventListener("click", () => {
+    $("#scan-repo").value = chip.dataset.repo;
+    runScan(chip.dataset.repo, chip.dataset.ref);
+  }));
+}
+
 load()
   .then((d) => {
     fillStatic(d);
     renderTicket(d);
+    applyLiveToReport(d);
     renderMetrics(d);
     setupReplay(d);
     renderFindings(d);
@@ -590,6 +787,8 @@ load()
     setupCopy();
     setupReveal();
     setupNav();
+    setupLiveStatus();
+    setupScanner();
     document.documentElement.dataset.ready = "true";
   })
   .catch((err) => {

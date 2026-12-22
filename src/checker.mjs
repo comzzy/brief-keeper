@@ -190,8 +190,9 @@ function looksLikeDocumentedCommand(candidate) {
 
 /**
  * True when a backtick span looks like a repo-relative file or directory path.
- * Requires a trailing slash (directory) or an embedded dot (file extension),
- * and rejects URLs, commands and version strings.
+ * Requires a trailing slash (directory), a directory separator, or a bare file
+ * name with a known file extension. Dotted configuration keys (engines.node,
+ * scripts.test) are rejected, as are URLs, commands and version strings.
  */
 function looksLikeRepoPath(candidate) {
   if (!/^[A-Za-z@._][\w@.\-+/]*$/.test(candidate)) {
@@ -201,7 +202,59 @@ function looksLikeRepoPath(candidate) {
   if (trimmed === "") {
     return false;
   }
-  return candidate.endsWith("/") || trimmed.includes(".");
+  if (candidate.endsWith("/")) {
+    return true;
+  }
+  if (trimmed.includes("/")) {
+    // Contains a directory separator: a nested file or directory entry.
+    return true;
+  }
+  if (!trimmed.includes(".")) {
+    return false;
+  }
+  return looksLikeBareFileName(trimmed);
+}
+
+/**
+ * File extensions that mark a bare (slash-free) backtick span as a file name.
+ * Dotted configuration keys such as engines.node or scripts.test end in a
+ * segment that is not a file extension, so they are not treated as paths.
+ */
+const KNOWN_FILE_EXTENSIONS = new Set([
+  "js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx",
+  "json", "jsonc", "md", "mdx", "txt", "yml", "yaml", "toml", "xml",
+  "html", "htm", "css", "scss", "sass", "less", "svg",
+  "py", "rb", "go", "rs", "java", "kt", "c", "h", "cpp", "hpp", "cs", "php", "swift",
+  "sh", "bash", "zsh", "sql", "lock", "csv", "ini", "cfg", "conf", "env",
+  "png", "jpg", "jpeg", "gif", "webp", "ico", "pdf", "wasm", "map", "snap",
+]);
+
+/** Well-known extensionless or dotfile names that are real repository files. */
+const KNOWN_FILE_NAMES = new Set([
+  "dockerfile", "makefile", "license", "readme", "procfile",
+  ".nvmrc", ".node-version", ".gitignore", ".npmrc", ".npmignore", ".editorconfig",
+  ".prettierrc", ".eslintrc", ".dockerignore", ".env.example",
+]);
+
+/**
+ * True when a slash-free dotted span names a file rather than a config key.
+ * Accepts known file names, plain dotfiles and spans whose final segment is a
+ * known file extension (e.g. package.json, index.js, vite.config.ts).
+ */
+function looksLikeBareFileName(candidate) {
+  const lower = candidate.toLowerCase();
+  if (KNOWN_FILE_NAMES.has(lower)) {
+    return true;
+  }
+  if (lower.startsWith(".") && lower.indexOf(".", 1) === -1) {
+    // Plain dotfiles such as .nvmrc are files.
+    return true;
+  }
+  const lastDot = lower.lastIndexOf(".");
+  if (lastDot <= 0) {
+    return false;
+  }
+  return KNOWN_FILE_EXTENSIONS.has(lower.slice(lastDot + 1));
 }
 
 /** Extracts referenced npm script names from documented commands. */

@@ -29,6 +29,7 @@
           <span class="brand-name">Brief Keeper</span>
         </a>
         <nav class="nav" aria-label="Report sections">
+          <a href="#live">Live scan</a>
           <a href="#replay">Replay</a>
           <a href="#repair">Repair</a>
           <a href="#commands">Commands</a>
@@ -61,6 +62,50 @@
           </aside>
         </div>
         <ul class="metrics reveal" id="metrics" aria-label="Key results"></ul>
+      </section>
+
+
+      <section class="section wrap" id="live">
+        <div class="section-head reveal">
+          <p class="kicker mono">Live · Backend connected</p>
+          <h2>Live status and drift scanner</h2>
+          <p class="section-sub">This page talks to Brief Keeper's own API on Vercel. The status below is read live from GitHub, and the scanner runs the same checker code (<span class="mono">src/checker.mjs</span>) that produced the report further down, against any public repository.</p>
+        </div>
+
+        <div class="live-panel reveal" id="live-panel" aria-live="polite">
+          <div class="live-head">
+            <span class="live-pill mono" id="live-pill"><span class="dot"></span><span id="live-pill-text">Live backend · connecting…</span></span>
+            <button class="ctl" id="live-refresh" type="button">Refresh live status</button>
+          </div>
+          <dl class="live-grid mono" id="live-grid">
+            <div><dt>Backend</dt><dd id="live-backend">Checking /api/health…</dd></div>
+            <div><dt>PR #1 on comzzy/gitlab</dt><dd id="live-pr">Loading…</dd></div>
+            <div><dt>Latest commit on main</dt><dd id="live-commit">Loading…</dd></div>
+            <div><dt>Published shift log</dt><dd id="live-shift">Loading…</dd></div>
+            <div><dt>SonarQube Cloud gate</dt><dd id="live-sonar">Loading…</dd></div>
+            <div><dt>Published Morning Report</dt><dd id="live-report">Loading…</dd></div>
+            <div><dt>Last synced</dt><dd id="live-synced">—</dd></div>
+          </dl>
+        </div>
+
+        <div class="scanner reveal" id="scanner">
+          <form class="scan-form" id="scan-form" novalidate>
+            <label class="mono scan-label" for="scan-repo">Public GitHub repository</label>
+            <div class="scan-row">
+              <div class="scan-input-wrap mono"><span class="scan-prefix" aria-hidden="true">github.com/</span><input class="scan-input mono" id="scan-repo" name="repo" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/repo" value="comzzy/gitlab" /></div>
+              <button class="btn btn-solid scan-btn" id="scan-run" type="submit">Run live scan</button>
+            </div>
+            <div class="scan-chips mono" aria-label="Quick try">
+              <span class="scan-chips-label">Try:</span>
+              <button class="chip" type="button" data-repo="comzzy/gitlab">comzzy/gitlab</button>
+              <button class="chip" type="button" data-repo="comzzy/brief-keeper">comzzy/brief-keeper</button>
+              <button class="chip" type="button" data-repo="comzzy/gitlab" data-ref="brief-keeper/fix-d620127662">comzzy/gitlab @ fix branch</button>
+            </div>
+          </form>
+          <div class="scan-result" id="scan-result" aria-live="polite">
+            <p class="scan-empty mono">Enter a public repository and run a live scan. Nothing is executed on the target: commands are only classified as safe or skipped_unsafe.</p>
+          </div>
+        </div>
       </section>
 
       <section class="section wrap" id="replay">
@@ -179,7 +224,8 @@
         <div class="footer-links mono">
           <a href="https://github.com/comzzy/brief-keeper" target="_blank" rel="noopener">comzzy/brief-keeper</a>
           <a href="https://github.com/comzzy/gitlab/pull/1" target="_blank" rel="noopener">comzzy/gitlab#1</a>
-          <a href="/data/shift-report.json">shift-report.json</a>
+          <a href="https://github.com/comzzy/brief-keeper/blob/main/web/public/data/shift-report.json" target="_blank" rel="noopener">shift-report.json on GitHub</a>
+          <a href="/api/live-status">/api/live-status</a>
         </div>
       </div>
     </footer>

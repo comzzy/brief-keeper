@@ -122,3 +122,39 @@ test("runDeterministicCheck runs allowlisted commands and skips unsafe ones", ()
     fs.rmSync(repoDir, { recursive: true, force: true });
   }
 });
+
+test("parseInstructionClaims ignores dotted config keys such as engines.node but keeps real paths", () => {
+  const md = [
+    "# Agent Guidelines",
+    "- **Node.js Version**: Requires Node.js >= 26.13 (see \x60engines.node\x60 in package.json)",
+    "- Scripts live under \x60scripts.test\x60 and \x60dependencies.ava\x60, strict mode is \x60compilerOptions.strict\x60",
+    "- Source code lives in \x60lib/\x60 (entry point \x60index.js\x60), tests in \x60test/\x60.",
+    "- Also see \x60src/\x60, \x60package.json\x60, \x60test/foo.test.mjs\x60, \x60.nvmrc\x60 and \x60README.md\x60.",
+  ].join("\n");
+  const claims = parseInstructionClaims(md, "AGENTS.md");
+  for (const key of ["engines.node", "scripts.test", "dependencies.ava", "compilerOptions.strict"]) {
+    assert.equal(claims.paths.includes(key), false, key + " must not be treated as a path");
+  }
+  for (const real of ["lib/", "index.js", "test/", "src/", "package.json", "test/foo.test.mjs", ".nvmrc", "README.md"]) {
+    assert.ok(claims.paths.includes(real), real + " must still be detected as a path");
+  }
+
+  const repoDir = makeTempRepo({
+    "package.json": JSON.stringify({ name: "demo", engines: { node: ">=26.13" } }),
+    "lib/index.js": "export const ok = true;\n",
+    "test/demo.test.js": "// test\n",
+    "index.js": "export * from './lib/index.js';\n",
+    "AGENTS.md": md,
+  });
+  try {
+    const findings = compareClaimsWithRepo(repoDir, parseInstructionClaims(md, "AGENTS.md"), "AGENTS.md");
+    const missing = findings.filter((f) => f.category === "missing_path").map((f) => f.claim);
+    for (const key of ["engines.node", "scripts.test", "dependencies.ava", "compilerOptions.strict"]) {
+      assert.equal(missing.includes(key), false, key + " must not be reported as missing_path");
+    }
+    // Real referenced files that were not created are still reported honestly.
+    assert.ok(missing.includes("src/"));
+  } finally {
+    fs.rmSync(repoDir, { recursive: true, force: true });
+  }
+});

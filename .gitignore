@@ -5,6 +5,7 @@ coverage/
 sandboxes/
 worktrees/
 state/
-runs/
+runs/*
+!runs/shift.jsonl
 *.log
 .DS_Store
