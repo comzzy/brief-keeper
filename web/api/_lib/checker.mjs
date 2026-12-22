@@ -92,10 +92,10 @@ const FENCED_BLOCK_SOURCE = "```([^`\\n]*)\\n([\\s\\S]*?)```";
 const NODE_VERSION_LABEL_PATTERN = /\bNode(?:\.js)?\s+Version\**\s*:\s*v?(\d+(?:\.\d+)*(?:\+)?)/i;
 
 /** Bare Node.js version mention, e.g. "Node 20+" or "Node.js >= 18". */
-const NODE_VERSION_MENTION_PATTERN = /\bNode(?:\.js)?\s*(?:>=|<=|>|<|=|v)?\s*v?(\d+(?:\.\d+)*(?:\+)?)/i;
+const NODE_VERSION_MENTION_PATTERN = /\bNode(?:\.js)?\s*(?:(?:>=|<=|>|<|=)\s*v?|v\s*v?)?(\d+(?:\.\d+)*(?:\+)?)/i;
 
 /** Explicit package manager claim, e.g. "Package manager: pnpm". */
-const PACKAGE_MANAGER_LABEL_PATTERN = /\bpackage\s+manager\s*[:=]?\s*(npm|yarn|pnpm)\b/i;
+const PACKAGE_MANAGER_LABEL_PATTERN = /\bpackage\s+manager\s*(?:[:=]\s*)?(npm|yarn|pnpm)\b/i;
 
 /**
  * Decides whether a documented command is safe to execute without a shell.
@@ -188,6 +188,15 @@ function looksLikeDocumentedCommand(candidate) {
   return COMMAND_START_PATTERN.test(candidate);
 }
 
+/** Strips trailing slashes with a linear scan (no regex backtracking). */
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /**
  * True when a backtick span looks like a repo-relative file or directory path.
  * Requires a trailing slash (directory), a directory separator, or a bare file
@@ -198,7 +207,7 @@ function looksLikeRepoPath(candidate) {
   if (!/^[A-Za-z@._][\w@.\-+/]*$/.test(candidate)) {
     return false;
   }
-  const trimmed = candidate.replace(/\/+$/, "");
+  const trimmed = stripTrailingSlashes(candidate);
   if (trimmed === "") {
     return false;
   }
@@ -333,7 +342,7 @@ export function parseInstructionClaims(markdown, filePath) {
   const paths = unique(
     candidates
       .filter((candidate) => !looksLikeDocumentedCommand(candidate) && looksLikeRepoPath(candidate))
-      .map((candidate) => candidate.replace(/\/+$/, "/")),
+      .map((candidate) => (candidate.endsWith("/") ? `${stripTrailingSlashes(candidate)}/` : candidate)),
   );
   return {
     filePath,

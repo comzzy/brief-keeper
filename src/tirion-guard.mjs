@@ -84,9 +84,18 @@ function normalizeRelativePath(target) {
   return String(target).trim().replace(/\\/g, "/").replace(/^\.\//, "");
 }
 
+/** Strips trailing slashes with a linear scan (no regex backtracking). */
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 /** Returns the final path segment of a target path. */
 function basenameOf(target) {
-  const segments = normalizeRelativePath(target).replace(/\/+$/, "").split("/");
+  const segments = stripTrailingSlashes(normalizeRelativePath(target)).split("/");
   return segments[segments.length - 1] ?? "";
 }
 
@@ -148,7 +157,7 @@ function extractTargetPaths(toolInput) {
 }
 
 /** Output redirection with an optional file descriptor prefix, e.g. "2> log". */
-const REDIRECT_PATTERN = /\d*>{1,2}\s*("[^"]*"|'[^']*'|[^\s;&|<>]+)/;
+const REDIRECT_PATTERN = /(?<!\d)\d*>{1,2}\s*("[^"]*"|'[^']*'|[^\s;&|<>]+)/;
 
 /** Extracts the redirection target of a segment, or null (fd duplicates excluded). */
 function findRedirectTarget(segment) {

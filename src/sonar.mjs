@@ -16,10 +16,19 @@ function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** Strips trailing slashes with a linear scan (no regex backtracking). */
+function stripTrailingSlashes(value) {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") {
+    end -= 1;
+  }
+  return value.slice(0, end);
+}
+
 function buildQualityGateUrl(baseUrl, projectKey, branch) {
   const base =
     typeof baseUrl === "string" && baseUrl.trim() !== ""
-      ? baseUrl.trim().replace(/\/+$/, "")
+      ? stripTrailingSlashes(baseUrl.trim())
       : DEFAULT_BASE_URL;
   const url = new URL(`${base}/api/qualitygates/project_status`);
   url.searchParams.set("projectKey", projectKey);

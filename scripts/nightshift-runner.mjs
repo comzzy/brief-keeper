@@ -44,20 +44,41 @@ import {
 } from "@future-agi/omega-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const RUN_ID = process.env.BK_SHIFT_RUN_ID ?? "bk-shift-20261222";
+// Optional overrides (CLI flag wins over env var) so a second shift can write to separate files.
+// Defaults are unchanged: run bk-shift-20261222, runs/shift.jsonl, runs/nightshift-state.json,
+// reports/nightshift-morning-report.md.
+function cliOption(name) {
+  const argv = process.argv.slice(2);
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === name && i + 1 < argv.length) return argv[i + 1];
+    if (argv[i].startsWith(name + "=")) return argv[i].slice(name.length + 1);
+  }
+  return undefined;
+}
+function repoRelative(value) {
+  return path.isAbsolute(value) ? path.relative(ROOT, value) : value;
+}
+const RUN_ID = cliOption("--run-id") ?? process.env.BK_SHIFT_RUN_ID ?? "bk-shift-20261222";
 const RUNS_DIR = path.join(ROOT, "runs");
-const LOG_PATH = path.join(RUNS_DIR, "shift.jsonl");
-const STATE_PATH = path.join(RUNS_DIR, "nightshift-state.json");
+const LOG_REL = repoRelative(cliOption("--log-file") ?? process.env.BK_SHIFT_LOG_FILE ?? "runs/shift.jsonl");
+const STATE_REL = repoRelative(cliOption("--state-file") ?? process.env.BK_SHIFT_STATE_FILE ?? "runs/nightshift-state.json");
+const LOG_PATH = path.join(ROOT, LOG_REL);
+const STATE_PATH = path.join(ROOT, STATE_REL);
 const RUNTIME_DIR = path.join(ROOT, "state", "nightshift-runtime");
 const PID_PATH = process.env.BK_SHIFT_PID_FILE ?? path.join(RUNTIME_DIR, "brief-keeper-shift.pid");
 const WORK_ROOT = path.join(ROOT, "sandboxes", "nightshift");
-const REPORT_REL = "reports/nightshift-morning-report.md";
+const REPORT_REL = repoRelative(cliOption("--report-file") ?? process.env.BK_SHIFT_REPORT_FILE ?? "reports/nightshift-morning-report.md");
 const REPORT_PATH = path.join(ROOT, REPORT_REL);
 const TARGET_REPO = "comzzy/gitlab";
 const ROTATION = ["comzzy/brief-keeper", "semantic-release/gitlab", "anthropics/claude-code", "future-agi/omega"];
 const INTERVAL_MS = Number(process.env.BK_SHIFT_INTERVAL_MS ?? 20 * 60_000);
-const MIN_ELAPSED_MS = Number(process.env.BK_SHIFT_MIN_ELAPSED_MS ?? 375 * 60_000);
-const TARGET_DURATION_MS = Number(process.env.BK_SHIFT_TARGET_MS ?? 380 * 60_000);
+const DURATION_MINUTES_OVERRIDE = cliOption("--duration-minutes") ?? process.env.BK_SHIFT_DURATION_MINUTES;
+const TARGET_DURATION_MS = DURATION_MINUTES_OVERRIDE !== undefined
+  ? Number(DURATION_MINUTES_OVERRIDE) * 60_000
+  : Number(process.env.BK_SHIFT_TARGET_MS ?? 380 * 60_000);
+const MIN_ELAPSED_MS = DURATION_MINUTES_OVERRIDE !== undefined && process.env.BK_SHIFT_MIN_ELAPSED_MS === undefined
+  ? Math.max(0, TARGET_DURATION_MS - 5 * 60_000)
+  : Number(process.env.BK_SHIFT_MIN_ELAPSED_MS ?? 375 * 60_000);
 const TIRION_HOOK = path.join(ROOT, ".tirion", "hooks", "pre-tool-use.mjs");
 const MODEL = { provider: "fortytwo", model: "qwen/qwen4-35b-a3b", baseUrl: "https://api.fortytwo.network/v1" };
 const INSTRUCTION_BASENAMES = ["AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md"];
@@ -603,8 +624,8 @@ function writeMorningReport(finishedAt) {
   lines.push("- **Cycles completed:** " + state.cyclesCompleted);
   lines.push("- **Cycle spacing:** about " + state.intervalMinutes + " minutes");
   lines.push("- **Process launches (including watchdog relaunches):** " + state.launches.length);
-  lines.push("- **Timestamped log:** [runs/shift.jsonl](../runs/shift.jsonl) (" + entries.length + " entries for this run)");
-  lines.push("- **Checkpoint state:** [runs/nightshift-state.json](../runs/nightshift-state.json)", "");
+  lines.push("- **Timestamped log:** [" + LOG_REL + "](../" + LOG_REL + ") (" + entries.length + " entries for this run)");
+  lines.push("- **Checkpoint state:** [" + STATE_REL + "](../" + STATE_REL + ")", "");
 
   const t = state.totals;
   lines.push("## 2. Totals", "");
@@ -763,7 +784,7 @@ async function main() {
     const planned = Date.parse(state.startedAt) + cycle * INTERVAL_MS;
     state.nextCycleAt = new Date(Math.max(planned, Date.now() + 60_000)).toISOString();
     saveState();
-    const push = gitCommitAndPush("chore(nightshift): " + RUN_ID + " cycle " + cycle + " log and checkpoint", ["runs/shift.jsonl", "runs/nightshift-state.json"]);
+    const push = gitCommitAndPush("chore(nightshift): " + RUN_ID + " cycle " + cycle + " log and checkpoint", [LOG_REL, STATE_REL]);
     appendLog({ event: "git_push", cycle, pushed: push.pushed, sha: push.sha, remoteSha: push.remoteSha ?? null, error: push.pushed ? null : push.error });
     saveState();
     log("cycle " + cycle + " " + summary.status + "; push " + (push.pushed ? "ok " + push.sha : "FAILED " + push.error));
@@ -783,7 +804,7 @@ async function main() {
   writeMorningReport(finishedAt);
   appendLog({ event: "shift_finish", status: "completed", cyclesCompleted: state.cyclesCompleted, elapsedMinutes: Math.round((Date.parse(finishedAt) - Date.parse(state.startedAt)) / 60_000), report: REPORT_REL });
   saveState();
-  const push = gitCommitAndPush("docs(nightshift): " + RUN_ID + " Morning Report after " + state.cyclesCompleted + " unattended cycles", ["runs/shift.jsonl", "runs/nightshift-state.json", REPORT_REL]);
+  const push = gitCommitAndPush("docs(nightshift): " + RUN_ID + " Morning Report after " + state.cyclesCompleted + " unattended cycles", [LOG_REL, STATE_REL, REPORT_REL]);
   log("shift completed; report push " + (push.pushed ? "ok " + push.sha : "FAILED " + push.error));
   try {
     if (fs.readFileSync(PID_PATH, "utf8").trim() === String(process.pid)) fs.rmSync(PID_PATH, { force: true });

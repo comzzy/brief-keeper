@@ -8,5 +8,7 @@ state/
 runs/*
 !runs/shift.jsonl
 !runs/nightshift-state.json
+!runs/shift-2.jsonl
+!runs/nightshift-state-2.json
 *.log
 .DS_Store

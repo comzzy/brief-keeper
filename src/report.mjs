@@ -450,7 +450,7 @@ function renderQuoteBlock(block) {
 
 /** Renders one heading block. */
 function renderHeadingBlock(block) {
-  const match = /^(#{1,6})\s+(.*)$/.exec(block.split(/\r?\n/)[0].trim());
+  const match = /^(#{1,6})\s+(\S.*)$/.exec(block.split(/\r?\n/)[0].trim());
   if (match === null) {
     return `<p>${inlineMarkdownToHtml(block)}</p>`;
   }

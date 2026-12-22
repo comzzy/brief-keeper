@@ -172,7 +172,7 @@
             <div class="step-detail" id="rp-detail" aria-live="polite"></div>
             <div class="ckpt">
               <div class="ckpt-head mono"><span id="rp-ckpt-name">checkpoint</span><button class="copy" type="button" data-copy-target="rp-json">Copy</button></div>
-              <pre class="code" id="rp-json" tabindex="0"></pre>
+              <pre class="code" id="rp-json" role="region" aria-label="Checkpoint JSON" tabindex="0"></pre>
             </div>
           </div>
         </div>
@@ -238,13 +238,13 @@
           <dl class="kv reveal" id="audit-kv"></dl>
           <div class="log reveal">
             <div class="ckpt-head mono"><span>runs/shift.jsonl</span><button class="copy" type="button" data-copy-target="shift-log">Copy</button></div>
-            <pre class="code" id="shift-log" tabindex="0"></pre>
+            <pre class="code" id="shift-log" role="region" aria-label="Shift log" tabindex="0"></pre>
           </div>
         </div>
         <div class="cli reveal">
           <p class="kicker mono">Reproduce it</p>
-          <div class="cli-row"><pre class="code" id="cli-1" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --once --run-id bk-e2e-001 --simulate-crash-after tirion_fix</pre><button class="copy" type="button" data-copy-target="cli-1">Copy</button></div>
-          <div class="cli-row"><pre class="code" id="cli-2" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --resume bk-e2e-001</pre><button class="copy" type="button" data-copy-target="cli-2">Copy</button></div>
+          <div class="cli-row"><pre class="code" id="cli-1" role="region" aria-label="Reproduce command with simulated crash" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --once --run-id bk-e2e-001 --simulate-crash-after tirion_fix</pre><button class="copy" type="button" data-copy-target="cli-1">Copy</button></div>
+          <div class="cli-row"><pre class="code" id="cli-2" role="region" aria-label="Reproduce command to resume the run" tabindex="0">node src/cli.mjs --repo comzzy/gitlab --resume bk-e2e-001</pre><button class="copy" type="button" data-copy-target="cli-2">Copy</button></div>
         </div>
       </section>
     </main>
