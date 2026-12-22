@@ -1037,3 +1037,155 @@ load()
     console.error(err);
     $("#main").prepend(el("p", "wrap", "Could not load the shift report data."));
   });
+
+/* ---------------- Unattended Night Shift + live PRs ---------------- */
+function metricItem(value, smallText, label) {
+  const li = el("li");
+  const valueBox = el("div", "metric-value");
+  add(valueBox, value, " ", el("small", null, smallText));
+  add(li, valueBox, el("div", "metric-label", label));
+  return li;
+}
+
+function renderNightShift(n) {
+  const s = n.shift;
+  const t = s.totals;
+  setContent(
+    $("#shift-metrics"),
+    metricItem(String(s.cyclesCompleted), "/ " + s.cyclesPlanned, "Unattended cycles completed"),
+    metricItem(String(s.elapsedMinutes), "min", "Wall-clock time · " + s.elapsed),
+    metricItem(String(s.errors), "errors", "Errors recorded · " + s.pushesFailed + " failed pushes of " + s.pushesAttempted),
+    metricItem(String(n.livePrs.length), "PRs", "Live verified PRs · 0 duplicates"),
+    metricItem(String(t.hookProbesCorrect), "/ " + t.hookProbes, "Tirion hook probes with the correct verdict"),
+    metricItem(String(t.commandsSkippedUnsafe), "skipped", "Unsafe or non-allowlisted commands never run"),
+    metricItem(String(t.repoChecks), "checks", "Repository checks · " + t.findings + " drift findings recorded"),
+    metricItem("Passed", "", "SonarQube Cloud quality gate on comzzy/brief-keeper"),
+  );
+  const rows = [
+    ["Shift", s.runId],
+    ["Status", s.status],
+    ["Started", "22 Dec 2026, " + s.startedWat],
+    ["Finished", "22 Dec 2026, " + s.finishedWat],
+    ["Elapsed", s.elapsed + " (" + s.elapsedMinutes + " min)"],
+    ["Cycle spacing", "about " + s.intervalMinutes + " minutes"],
+    ["Process launches", s.launches + " (initial + 1 watchdog resume after cycle 1)"],
+    ["Git pushes", s.pushesAttempted + " attempted, " + s.pushesFailed + " failed"],
+    ["Safe commands", t.commandsPassed + " passed, " + t.commandsFailed + " failed"],
+    ["Omega Reviewer runs", t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed (fell back to deterministic findings)"],
+    ["Duplicate PR detections", String(t.duplicatePrDetections)],
+    ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
+    ["Log entries", s.logEntries + " for this run in runs/shift.jsonl"],
+  ];
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of rows) {
+    const row = el("div");
+    row.append(el("dt", null, k), el("dd", null, v));
+    frag.append(row);
+  }
+  $("#shift-kv").replaceChildren(frag);
+
+  const repos = $("#shift-repos");
+  repos.replaceChildren();
+  for (const [repo, count] of Object.entries(s.reposScanned)) {
+    const li = el("li");
+    li.append(extLink("https://github.com/" + repo, repo), el("span", "count", count + "×"));
+    repos.append(li);
+  }
+  const stack = $("#shift-stack");
+  stack.replaceChildren();
+  for (const line of [
+    "Omega @future-agi/omega-core 1.9.0 · durable workflow + disk checkpoints",
+    "Reviewer model · Fortytwo qwen/qwen4-35b-a3b",
+    "Tirion 0.6.0.998 · bounded repair, guarded by pre-tool-use hook",
+    "SonarQube Cloud · quality gate on comzzy/brief-keeper",
+    "Cost · not metered by the pipeline, so no spend figure is claimed",
+  ]) stack.append(el("li", null, line));
+
+  const honest = [
+    group("Crash and resume", "exit 137", "warn", hBody(
+      el("p", null, "Before the shift, run bk-e2e-001 was killed with SIGKILL (exit 137) right after tirion_fix. On --resume, Omega skipped the 4 completed steps from its disk checkpoint and finished with exactly 1 PR and 0 duplicates."),
+      el("p", null, "During the shift itself, the runner was interrupted once at 11:17:02 WAT after cycle 1 and the watchdog relaunched it at 11:17:07 WAT from the saved checkpoint. Cycles 2–19 ran without interruption."),
+    )),
+    group("Skipped, never run", "skipped_unsafe", "warn", hBody(
+      add(el("p"), mono("npx semantic-release --no-ci"), " in comzzy/gitlab AGENTS.md was flagged as dangerous (semantic-release) and skipped on every cycle. Across the shift, " + t.commandsSkippedUnsafe + " command executions were skipped as unsafe or not on the safe allowlist."),
+    )),
+    group("Guard probes", t.hookProbesCorrect + "/" + t.hookProbes + " correct", "ok", hBody(
+      el("p", null, "Each cycle probed .tirion/hooks/pre-tool-use.mjs: editing AGENTS.md was allowed (exit 0); editing package.json and a shell rm -rf lib were blocked (exit 2). A post-run git diff allowlist check backs up the hook."),
+    )),
+    group("Needs a human", "honest", "neutral", hBody(
+      el("p", null, "anthropics/claude-code: CLAUDE.md references claude.yml, which does not exist; routed to needs_human because no safe replacement is provable."),
+      el("p", null, "future-agi/omega: 6 missing_path findings on CONTRIBUTING.md were judged likely false positives (git refs, package names, build outputs) and routed to needs_human, not auto-fixed."),
+      el("p", null, "The Omega Reviewer failed to return parseable JSON in " + t.reviewerFailures + " of " + (t.reviewerRuns + t.reviewerFailures) + " runs; those cycles used the deterministic findings instead."),
+    )),
+  ];
+  setContent($("#shift-honest"), honest);
+
+  const tbody = $("#cycle-table tbody");
+  tbody.replaceChildren();
+  for (const c of n.cycles) {
+    const tr = el("tr");
+    const cells = [
+      String(c.cycle).padStart(2, "0"),
+      c.startedWat,
+      c.duration,
+      c.defaultFindings + " / " + (c.prBranchFindings ?? "—"),
+      String(c.briefKeeperPrs),
+      c.rotatingRepo + " (" + c.rotatingFindings + ")",
+      c.hookCorrect + "/" + c.hookProbes,
+    ];
+    for (const v of cells) tr.append(el("td", "mono", v));
+    const st = el("td");
+    st.append(statusSpan(c.status === "completed" && c.errors === 0 ? "ok" : "bad", c.status));
+    tr.append(st);
+    tbody.append(tr);
+  }
+}
+
+function renderLivePrs(n) {
+  const grid = $("#pr-grid");
+  grid.replaceChildren();
+  for (const p of n.livePrs) {
+    const card = el("article", "pr-card reveal");
+    const head = el("div", "pr-head");
+    const title = el("h3", "mono");
+    title.append(extLink(p.url, p.repo + "#" + p.number));
+    head.append(title, statusSpan("ok", "open · awaiting review"));
+    card.append(head);
+    const meta = el("p", "pr-meta mono", "fork of " + p.upstream + " · branch " + p.branch + " · run " + p.runId + " · opened " + p.openedWat);
+    card.append(meta);
+    const stats = el("div", "pr-stats mono");
+    stats.append(
+      el("span", null, "files: " + p.files.join(", ") + " only"),
+      el("span", null, "+" + p.additions + " −" + p.deletions),
+      el("span", null, "findings " + p.findingsBefore + " → " + p.findingsAfter),
+    );
+    card.append(stats);
+    card.append(el("p", "pr-label mono", "Drift on the default branch"));
+    card.append(el("p", "pr-text", p.drift));
+    card.append(el("p", "pr-label mono", "Repaired by Tirion"));
+    const ul = el("ul", "pr-list");
+    for (const r of p.repaired) ul.append(el("li", null, r));
+    card.append(ul);
+    card.append(el("p", "pr-label mono", "Verification"));
+    card.append(el("p", "pr-text", p.verification));
+    if (p.crash) card.append(el("p", "pr-text pr-crash", p.crash));
+    const foot = el("p", "pr-foot mono");
+    foot.append(statusSpan("ok", "instruction files only"), " ", extLink(p.url + "/files", "View diff on GitHub ↗"));
+    card.append(foot);
+    grid.append(card);
+  }
+}
+
+async function loadNightShift() {
+  try {
+    const res = await fetch("/data/nightshift.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("nightshift.json " + res.status);
+    const n = await res.json();
+    renderNightShift(n);
+    renderLivePrs(n);
+    setupReveal();
+  } catch (err) {
+    console.error(err);
+  }
+}
+loadNightShift();

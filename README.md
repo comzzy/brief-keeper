@@ -11,7 +11,11 @@ Built for the **WeMakeDevs Night Shift** hackathon using **Tirion**, **Omega** (
 - **Demo video (YouTube):** https://youtu.be/iO3lLKPbans
 - **Live site (Morning Report + live scan):** https://brief-keeper.vercel.app
 - **SonarQube Cloud dashboard:** https://sonarcloud.io/project/overview?id=comzzy_brief-keeper (quality gate passing)
-- **Pull request opened by Brief Keeper:** https://github.com/comzzy/gitlab/pull/1 (only `AGENTS.md` changed, waiting for human review)
+- **Pull requests opened by Brief Keeper (3 live, all open, instruction files only, waiting for human review):**
+  - https://github.com/comzzy/gitlab/pull/1 — `comzzy/gitlab` (fork of `semantic-release/gitlab`): repaired the Node.js version (`20.8.1+` → `>= 26.13`), the `src/` path (→ `lib/`) and the nonexistent `npm run format:check` script; `npx semantic-release --no-ci` skipped as `skipped_unsafe`. Crash-resume proof run.
+  - https://github.com/comzzy/axios/pull/1 — `comzzy/axios` (fork of `axios/axios`): repaired `npm run lint:check` → `npm run lint` and `npm run test:unit` → `npm run test:vitest:unit`; `npm publish` skipped as `skipped_unsafe`.
+  - https://github.com/comzzy/marked/pull/1 — `comzzy/marked` (fork of `markedjs/marked`): repaired `Node.js Version: 16+` → `>= 20` and `npm run test:units` → `npm run test:unit`; `npm publish` skipped as `skipped_unsafe`. The `source/` path was routed to `needs_human` by the Reviewer and is left for a person.
+- **Unattended 6h 29m Night Shift (`bk-shift-20261222`):** 19/19 cycles, 0 errors — [reports/nightshift-morning-report.md](reports/nightshift-morning-report.md)
 - **Crash proof:** see *Pull-the-Plug Crash & Resume Test* below and *Crash & Resume Audit* in [reports/morning-report.md](reports/morning-report.md)
 - **Unattended shift log:** [runs/shift.jsonl](runs/shift.jsonl) (one JSON line per event, pushed to `main` every cycle)
 
@@ -73,6 +77,11 @@ Existing linters only flag drift without running the documented commands, fixing
   - Before: `npm run format:check` failed (exit 1); After: `npm run lint` passed (exit 0).
   - `npx semantic-release --no-ci` honestly skipped as `skipped_unsafe`.
   - Pull-the-plug crash test (`--simulate-crash-after tirion_fix`, exit `137`) resumed cleanly via `--resume bk-e2e-001`, skipping all 4 completed steps and opening exactly **1 PR**.
+
+- **Additional verification forks (added after the shift, 22 Dec 2026):**
+  - [`comzzy/axios`](https://github.com/comzzy/axios) (fork of `axios/axios`): one documented commit on `v1.x` changed `npm run lint` → `npm run lint:check` and `npm run test:vitest:unit` → `npm run test:unit` (neither script exists) and added `- Release: \`npm publish\` (maintainers only)`. Brief Keeper run `bk-multi-axios-001` opened [`comzzy/axios#1`](https://github.com/comzzy/axios/pull/1), which restores both real script names and changes only `AGENTS.md` (+2 −2). Findings 7 → 3; the remaining 3 are `dist/` build-output and prose tokens the Reviewer routed to `needs_human`.
+  - [`comzzy/marked`](https://github.com/comzzy/marked) (fork of `markedjs/marked`): one documented commit on `master` added `Node.js Version: 16+` (package.json declares `>= 20`), changed `npm run test:unit` → `npm run test:units` and `src/` → `source/`, and added an `npm publish` line. Brief Keeper run `bk-multi-marked-001` opened [`comzzy/marked#1`](https://github.com/comzzy/marked/pull/1), which fixes the Node version and the script name and changes only `AGENTS.md` (+2 −2). Findings 22 → 15. The Reviewer routed `source/` to `needs_human`, so it is still unfixed in that PR; most of the other remaining findings are generated build outputs (`lib/`) or prose tokens.
+  - Both runs used the same pipeline as `comzzy/gitlab`: scout check, Omega Reviewer, Tirion repair guarded by the pre-tool-use hook and the post-run `git diff` allowlist, verification, and idempotent PR creation. Neither fork has a SonarQube Cloud project, so their reports record the gate as `not_configured` rather than claiming a pass.
 
 ## Quick Start
 

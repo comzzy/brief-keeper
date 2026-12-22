@@ -29,6 +29,8 @@
           <span class="brand-name">Brief Keeper</span>
         </a>
         <nav class="nav" aria-label="Report sections">
+          <a href="#shift">6h shift</a>
+          <a href="#prs">3 PRs</a>
           <a href="#live">Live scan</a>
           <a href="#replay">Replay</a>
           <a href="#repair">Repair</a>
@@ -36,7 +38,7 @@
           <a href="#review">Review</a>
           <a href="#audit">Audit</a>
         </nav>
-        <a class="topbar-pr mono" id="topbar-pr" href="https://github.com/comzzy/gitlab/pull/1" target="_blank" rel="noopener">PR #1 <span aria-hidden="true">↗</span></a>
+        <a class="topbar-pr mono" id="topbar-pr" href="#prs">3 live PRs <span aria-hidden="true">↗</span></a>
       </div>
     </header>
 
@@ -64,6 +66,46 @@
         <ul class="metrics reveal" id="metrics" aria-label="Key results"></ul>
       </section>
 
+
+
+      <section class="section wrap" id="shift">
+        <div class="section-head reveal">
+          <p class="kicker mono"><span class="dot ok"></span> Unattended Night Shift · <span class="mono">bk-shift-20261222</span></p>
+          <h2>6h 29m alone, 19 of 19 cycles done</h2>
+          <p class="section-sub">From 11:13:04 to 17:42:45 WAT on 22 Dec 2026, Brief Keeper ran every ~20 minutes with nobody watching. Every number here comes from <a href="https://github.com/comzzy/brief-keeper/blob/main/reports/nightshift-morning-report.md" target="_blank" rel="noopener">reports/nightshift-morning-report.md</a>, <a href="https://github.com/comzzy/brief-keeper/blob/main/runs/nightshift-state.json" target="_blank" rel="noopener">runs/nightshift-state.json</a> and <a href="https://github.com/comzzy/brief-keeper/blob/main/runs/shift.jsonl" target="_blank" rel="noopener">runs/shift.jsonl</a>.</p>
+        </div>
+        <ul class="metrics shift-metrics reveal" id="shift-metrics" aria-label="Night Shift results"></ul>
+        <div class="shift-grid">
+          <dl class="kv reveal" id="shift-kv"></dl>
+          <div class="shift-side reveal">
+            <p class="kicker mono">Repositories scanned</p>
+            <ul class="repo-list mono" id="shift-repos"></ul>
+            <p class="kicker mono">Models and tools</p>
+            <ul class="repo-list mono" id="shift-stack"></ul>
+          </div>
+        </div>
+        <div class="honest shift-honest reveal" id="shift-honest"></div>
+        <div class="timeline reveal">
+          <div class="diff-bar"><span class="diff-meta mono">Cycle timeline · 19 cycles · times in WAT</span></div>
+          <div class="table-wrap">
+            <table class="cmds cycles" id="cycle-table">
+              <thead>
+                <tr><th scope="col">Cycle</th><th scope="col">Started</th><th scope="col">Duration</th><th scope="col">comzzy/gitlab findings<br />default / PR #1 branch</th><th scope="col">Brief Keeper PRs</th><th scope="col">Rotating repo</th><th scope="col">Hook probes</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="prs">
+        <div class="section-head reveal">
+          <p class="kicker mono">Live proof · 3 pull requests</p>
+          <h2>Three verified PRs, instruction files only</h2>
+          <p class="section-sub">Each PR was opened by Brief Keeper's own CLI on a fork of a real open-source project, changes only <span class="mono">AGENTS.md</span>, and waits for a human. Nothing is auto-merged. The drift on each fork is documented in the README.</p>
+        </div>
+        <div class="pr-grid" id="pr-grid"></div>
+      </section>
 
       <section class="section wrap" id="live">
         <div class="section-head reveal">
@@ -225,6 +267,8 @@
         <div class="footer-links mono">
           <a href="https://github.com/comzzy/brief-keeper" target="_blank" rel="noopener">comzzy/brief-keeper</a>
           <a href="https://github.com/comzzy/gitlab/pull/1" target="_blank" rel="noopener">comzzy/gitlab#1</a>
+          <a href="https://github.com/comzzy/axios/pull/1" target="_blank" rel="noopener">comzzy/axios#1</a>
+          <a href="https://github.com/comzzy/marked/pull/1" target="_blank" rel="noopener">comzzy/marked#1</a>
           <a href="https://github.com/comzzy/brief-keeper/blob/main/web/public/data/shift-report.json" target="_blank" rel="noopener">shift-report.json on GitHub</a>
           <a href="/api/live-status">/api/live-status</a>
         </div>
