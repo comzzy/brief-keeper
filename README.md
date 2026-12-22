@@ -8,6 +8,7 @@ Built for the **WeMakeDevs Night Shift** hackathon using **Tirion**, **Omega** (
 
 ## Links & Proof
 
+- **Demo video (YouTube):** https://youtu.be/iO3lLKPbans
 - **Live site (Morning Report + live scan):** https://brief-keeper.vercel.app
 - **SonarQube Cloud dashboard:** https://sonarcloud.io/project/overview?id=comzzy_brief-keeper (quality gate passing)
 - **Pull request opened by Brief Keeper:** https://github.com/comzzy/gitlab/pull/1 (only `AGENTS.md` changed, waiting for human review)
