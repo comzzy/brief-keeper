@@ -11,6 +11,7 @@ Built for the **WeMakeDevs Night Shift** hackathon using **Tirion**, **Omega** (
 - **Demo video (YouTube):** https://youtu.be/iO3lLKPbans
 - **Live site (Morning Report + live scan):** https://brief-keeper.vercel.app
 - **SonarQube Cloud dashboard:** https://sonarcloud.io/project/overview?id=comzzy_brief-keeper (quality gate passing)
+- **SonarQube → Tirion remediation loop (Dec 22, 2026):** SonarQube Cloud reported 12 open code smells (8× `javascript:S8786` super-linear regexes, 4× `Web:S6845` `tabindex` on `<pre>`). Tirion (`tirion --mode build --format result-json`) fixed all 8 regex smells with behavior-preserving edits; its `role="region"` approach left the 4 `tabindex` smells, which were then removed by hand. Result verified on SonarQube Cloud: 0 bugs, 0 vulnerabilities, 0 hotspots, 0 code smells, 0.0% duplication, quality gate `OK`. All 28 tests pass.
 - **Pull requests opened by Brief Keeper (3 live, all open, instruction files only, waiting for human review):**
   - https://github.com/comzzy/gitlab/pull/1 — `comzzy/gitlab` (fork of `semantic-release/gitlab`): repaired the Node.js version (`20.8.1+` → `>= 26.13`), the `src/` path (→ `lib/`) and the nonexistent `npm run format:check` script; `npx semantic-release --no-ci` skipped as `skipped_unsafe`. Crash-resume proof run.
   - https://github.com/comzzy/axios/pull/1 — `comzzy/axios` (fork of `axios/axios`): repaired `npm run lint:check` → `npm run lint` and `npm run test:unit` → `npm run test:vitest:unit`; `npm publish` skipped as `skipped_unsafe`.
