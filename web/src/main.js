@@ -3,11 +3,6 @@ import "./style.css";
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
-const esc = (s) =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
-// Render `backtick` spans in report text as inline code, escaping everything else.
-const rich = (s) => esc(s).replace(/\x60([^\x60]+)\x60/g, '<code class="inl">$1</code>');
 
 const WAT = "Africa/Lagos";
 const fmtTime = (iso) =>
@@ -47,7 +42,11 @@ function applyLiveToReport(d) {
   const pr = live.pullRequest;
   if (pr) {
     const link = [...document.querySelectorAll("#ticket-rows a")].find((a) => a.href === d.pullRequest.url);
-    if (link) link.insertAdjacentHTML("afterend", ' <span class="status ' + (pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral") + '" id="ticket-pr-live">' + esc(pr.merged ? "merged" : pr.state) + " · live</span>");
+    if (link) {
+      const badge = statusSpan(pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral", (pr.merged ? "merged" : pr.state) + " · live");
+      badge.id = "ticket-pr-live";
+      link.after(" ", badge);
+    }
     d.pullRequest.state = pr.merged ? "merged" : pr.state;
   }
 }
@@ -68,13 +67,61 @@ function el(tag, className, text) {
   return node;
 }
 
+// Append children, turning strings and numbers into text nodes.
+function add(parent, ...children) {
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    parent.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return parent;
+}
+
+// Replace an element's contents with DOM nodes (no HTML parsing).
+function setContent(target, ...children) {
+  target.replaceChildren();
+  add(target, ...children);
+}
+
+// Only http(s) links are kept; anything else becomes "#".
+function safeHref(url) {
+  try {
+    const parsed = new URL(String(url ?? ""), location.href);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : "#";
+  } catch {
+    return "#";
+  }
+}
+
 // Build an external link whose label is set as plain text.
-function extLink(href, label) {
-  const a = el("a", null, label);
-  a.href = String(href ?? "");
+function extLink(href, label, className) {
+  const a = el("a", className, label);
+  a.setAttribute("href", safeHref(href));
   a.target = "_blank";
   a.rel = "noopener";
   return a;
+}
+
+function statusSpan(cls, text) {
+  return el("span", "status " + cls, text);
+}
+
+function pad2(n) {
+  return String(n).padStart(2, "0");
+}
+
+// Render `backtick` spans in report text as inline <code>, everything else as text.
+function richNodes(s) {
+  const text = String(s ?? "");
+  const out = [];
+  const re = /\x60([^\x60]+)\x60/g;
+  let last = 0;
+  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    out.push(el("code", "inl", m[1]));
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
 }
 
 // Ticket rows are built with DOM nodes and textContent, so report data can
@@ -111,15 +158,20 @@ function renderTicket(d) {
 
 function renderMetrics(d) {
   const c = d.verify.comparison;
-  const items = [
-    [esc(c.findingsBefore) + ' <small>→ ' + esc(c.findingsAfter) + "</small>", "Drift findings in AGENTS.md, before → after"],
-    [esc(c.failedCommandsBefore) + ' <small>→ ' + esc(c.failedCommandsAfter) + "</small>", "Failing documented commands, before → after"],
-    ["1 <small>PR</small>", "Opened, 0 duplicates after crash and resume"],
-    [esc(d.project.tests.passed) + "<small>/" + esc(d.project.tests.total) + "</small>", "Unit tests passing · " + esc(d.project.coverage.lines) + "% line coverage"],
-  ];
-  $("#metrics").innerHTML = items
-    .map(([v, l]) => '<li><div class="metric-value">' + v + '</div><div class="metric-label">' + esc(l) + "</div></li>")
-    .join("");
+  const item = (value, smallText, label) => {
+    const li = el("li");
+    const valueBox = el("div", "metric-value");
+    add(valueBox, value, " ", el("small", null, smallText));
+    add(li, valueBox, el("div", "metric-label", label));
+    return li;
+  };
+  setContent(
+    $("#metrics"),
+    item(c.findingsBefore, "→ " + c.findingsAfter, "Drift findings in AGENTS.md, before → after"),
+    item(c.failedCommandsBefore, "→ " + c.failedCommandsAfter, "Failing documented commands, before → after"),
+    item("1", "PR", "Opened, 0 duplicates after crash and resume"),
+    item(d.project.tests.passed, "/" + d.project.tests.total, "Unit tests passing · " + d.project.coverage.lines + "% line coverage"),
+  );
 }
 
 /* ---------------- Replay ---------------- */
@@ -318,25 +370,36 @@ function journal(d) {
 
 function highlightJson(obj) {
   const json = JSON.stringify(obj, null, 2);
-  return esc(json).replace(
-    /(&quot;(?:\\.|[^&\\]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g,
-    (m, str, colon, lit) => {
-      if (str) return colon ? '<span class="j-key">' + str + "</span>" + colon : '<span class="j-str">' + str + "</span>";
-      return '<span class="j-num">' + m + "</span>";
-    },
-  );
+  const frag = document.createDocumentFragment();
+  const re = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|-?\b\d+(?:\.\d+)?\b/g;
+  let last = 0;
+  for (let m = re.exec(json); m !== null; m = re.exec(json)) {
+    if (m.index > last) add(frag, json.slice(last, m.index));
+    if (m[1] !== undefined) {
+      add(frag, el("span", m[2] ? "j-key" : "j-str", m[1]), m[2] ?? null);
+    } else {
+      add(frag, el("span", "j-num", m[0]));
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < json.length) add(frag, json.slice(last));
+  return frag;
 }
-
 function setupReplay(d) {
   const steps = buildSteps(d);
   const track = $("#rp-track");
-  track.innerHTML = steps
-    .map(
-      (s, i) =>
-        '<li data-i="' + i + '" class="' + (s.crash ? "crash" : "") + '" tabindex="0" role="button" aria-label="Go to step ' + (i + 1) + ": " + esc(s.name) + '">' +
-        '<span class="node"></span><span class="t-name">' + esc(s.name) + '</span><span class="t-time">' + (s.time ? fmtTime(s.time) : "exit 137") + "</span></li>",
-    )
-    .join("");
+  setContent(
+    track,
+    steps.map((s, i) => {
+      const li = el("li", s.crash ? "crash" : "");
+      li.dataset.i = String(i);
+      li.tabIndex = 0;
+      li.setAttribute("role", "button");
+      li.setAttribute("aria-label", "Go to step " + (i + 1) + ": " + s.name);
+      add(li, el("span", "node"), el("span", "t-name", s.name), el("span", "t-time", s.time ? fmtTime(s.time) : "exit 137"));
+      return li;
+    }),
+  );
   let idx = 0;
   let timer = null;
   const playBtn = $("#rp-play");
@@ -352,13 +415,23 @@ function setupReplay(d) {
     });
     $("#rp-count").textContent = String(idx + 1).padStart(2, "0") + " / " + String(steps.length).padStart(2, "0");
     const detail = $("#rp-detail");
-    detail.innerHTML =
-      '<div class="sd-kicker"><span>STEP ' + String(idx + 1).padStart(2, "0") + "</span><span>" + (s.time ? fmtTime(s.time) + " WAT" : "simulated crash") + '</span><span class="status ' + s.state + '">' + esc(s.label) + "</span></div>" +
-      "<h3>" + esc(s.title) + "</h3><p>" + esc(s.text) + "</p>" +
-      '<dl class="sd-facts">' + s.facts.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("") + "</dl>";
+    const kicker = el("div", "sd-kicker");
+    add(
+      kicker,
+      el("span", null, "STEP " + pad2(idx + 1)),
+      el("span", null, s.time ? fmtTime(s.time) + " WAT" : "simulated crash"),
+      statusSpan(s.state, s.label),
+    );
+    const facts = el("dl", "sd-facts");
+    for (const [k, v] of s.facts) {
+      const row = el("div");
+      add(row, el("dt", null, k), el("dd", null, v));
+      facts.append(row);
+    }
+    setContent(detail, kicker, el("h3", null, s.title), el("p", null, s.text), facts);
     $("#rp-ckpt-name").textContent = s.ckptName;
     const pre = $("#rp-json");
-    pre.innerHTML = highlightJson(s.ckpt);
+    setContent(pre, highlightJson(s.ckpt));
     if (animate) {
       for (const el of [detail, pre]) {
         el.classList.remove("swap");
@@ -404,9 +477,11 @@ function setupDiff(d) {
   const pane = $("#diff-pane");
   const tabs = { unified: $("#tab-unified"), before: $("#tab-before"), after: $("#tab-after") };
 
-  const line = (cls, no, mk, tx) =>
-    '<div class="ln ' + cls + '"><span class="no">' + no + '</span><span class="mk">' + mk + '</span><span class="tx">' + esc(tx) + "</span></div>";
-
+  const line = (cls, no, mk, tx) => {
+    const div = el("div", cls ? "ln " + cls : "ln");
+    add(div, el("span", "no", no), el("span", "mk", mk), el("span", "tx", tx));
+    return div;
+  };
   function unified() {
     const lines = d.diff.unified.replace(/\n$/, "").split("\n");
     let o = 0, n = 0;
@@ -419,10 +494,10 @@ function setupDiff(d) {
       else if (l.startsWith("+")) out.push(line("add", n++, "+", l.slice(1)));
       else { out.push(line("", o++, " ", l.slice(1))); n++; }
     }
-    return out.join("");
+    return out;
   }
   function whole(text, marks, cls) {
-    return text.replace(/\n$/, "").split("\n").map((l, i) => line(marks.has(i + 1) ? cls : "", i + 1, marks.has(i + 1) ? (cls === "del" ? "−" : "+") : " ", l)).join("");
+    return text.replace(/\n$/, "").split("\n").map((l, i) => line(marks.has(i + 1) ? cls : "", i + 1, marks.has(i + 1) ? (cls === "del" ? "−" : "+") : " ", l));
   }
   // Changed line numbers, derived from the real patch hunks.
   function changed() {
@@ -447,7 +522,7 @@ function setupDiff(d) {
   function select(key) {
     for (const [k, t] of Object.entries(tabs)) t.setAttribute("aria-selected", String(k === key));
     pane.setAttribute("aria-labelledby", "tab-" + key);
-    pane.innerHTML = '<div class="lines">' + views[key]() + "</div>";
+    setContent(pane, add(el("div", "lines"), views[key]()));
     pane.classList.remove("swap");
     void pane.offsetWidth;
     pane.classList.add("swap");
@@ -464,7 +539,7 @@ function setupDiff(d) {
       }
     });
   }
-  pane.innerHTML = '<div class="lines">' + unified() + "</div>";
+  setContent(pane, add(el("div", "lines"), unified()));
 }
 
 function renderFindings(d) {
@@ -473,48 +548,94 @@ function renderFindings(d) {
     node_version_mismatch: ">= 26.13",
     missing_path: "lib/",
   };
-  $("#findings").innerHTML = d.scout.findings
-    .map(
-      (f) =>
-        '<article class="finding"><div class="f-top"><span>' + esc(f.category) + '</span><span>severity ' + esc(f.severity) + "</span></div>" +
-        '<div class="f-change"><span class="f-from">' + esc(f.claim) + '</span><span aria-hidden="true">→</span><span class="f-to">' + esc(fixes[f.category] ?? "") + "</span></div>" +
-        '<p class="f-msg">' + esc(f.message) + "</p></article>",
-    )
-    .join("");
+  setContent(
+    $("#findings"),
+    d.scout.findings.map((f) => {
+      const article = el("article", "finding");
+      const top = el("div", "f-top");
+      add(top, el("span", null, f.category), el("span", null, "severity " + f.severity));
+      const change = el("div", "f-change");
+      const arrow = el("span", null, "→");
+      arrow.setAttribute("aria-hidden", "true");
+      add(change, el("span", "f-from", f.claim), arrow, el("span", "f-to", fixes[f.category] ?? ""));
+      add(article, top, change, el("p", "f-msg", f.message));
+      return article;
+    }),
+  );
 }
 
 /* ---------------- Commands ---------------- */
 function cell(side) {
-  if (!side) return '<span class="cell"><span class="status neutral">not run</span></span>';
-  const exit = side.exitCode == null ? "" : '<span class="exit">exit ' + side.exitCode + "</span>";
-  return '<span class="cell"><span class="status ' + statusClass(side.status) + '">' + esc(side.status) + "</span>" + exit + "</span>";
+  const wrap = el("span", "cell");
+  if (!side) {
+    wrap.append(statusSpan("neutral", "not run"));
+    return wrap;
+  }
+  wrap.append(statusSpan(statusClass(side.status), side.status));
+  if (side.exitCode != null) wrap.append(el("span", "exit", "exit " + side.exitCode));
+  return wrap;
 }
-
 function renderCommands(d) {
   const c = d.verify.comparison;
-  $("#cmd-summary").innerHTML =
-    "<span>Failing commands <b>" + c.failedCommandsBefore + " → " + c.failedCommandsAfter + "</b></span>" +
-    "<span>Findings <b>" + c.findingsBefore + " → " + c.findingsAfter + "</b></span>" +
-    "<span>Checked before <b>" + fmtTime(d.verify.before.checkedAt) + " WAT</b></span>" +
-    "<span>Checked after <b>" + fmtTime(d.verify.after.checkedAt) + " WAT</b></span>";
+  const summaryItem = (label, value) => {
+    const span = el("span");
+    add(span, label + " ", el("b", null, value));
+    return span;
+  };
+  setContent(
+    $("#cmd-summary"),
+    summaryItem("Failing commands", c.failedCommandsBefore + " → " + c.failedCommandsAfter),
+    summaryItem("Findings", c.findingsBefore + " → " + c.findingsAfter),
+    summaryItem("Checked before", fmtTime(d.verify.before.checkedAt) + " WAT"),
+    summaryItem("Checked after", fmtTime(d.verify.after.checkedAt) + " WAT"),
+  );
   const notes = {
     "npm run format:check": "Script missing from package.json. AGENTS.md now points to scripts that exist.",
     "npm run lint": "Replacement check, passes on the fix branch.",
     "npx semantic-release --no-ci": "Never executed: dangerous command detected.",
   };
-  $("table.cmds tbody").innerHTML = c.entries
-    .map((e) => {
+  setContent(
+    $("table.cmds tbody"),
+    c.entries.map((e) => {
       const note = notes[e.command] ?? (e.before?.status === "passed" && e.after?.status === "passed" ? "Still passing." : "");
-      return (
-        '<tr><td class="cmd">' + esc(e.command) + '</td><td data-label="Before">' + cell(e.before) + '</td><td data-label="After">' + cell(e.after) + '</td><td data-label="Result"><span class="result-text">' + esc(note) + "</span></td></tr>"
-      );
-    })
-    .join("");
+      const tr = el("tr");
+      const td = (label, child, cls) => {
+        const node = el("td", cls);
+        if (label) node.dataset.label = label;
+        add(node, child);
+        return node;
+      };
+      add(tr, td(null, e.command, "cmd"), td("Before", cell(e.before)), td("After", cell(e.after)), td("Result", el("span", "result-text", note)));
+      return tr;
+    }),
+  );
 }
 
 /* ---------------- Honest report ---------------- */
 function group(title, badge, cls, body) {
-  return '<section class="h-group"><div class="h-head"><h3>' + title + '</h3><span class="status ' + cls + '">' + esc(badge) + "</span></div>" + body + "</section>";
+  const section = el("section", "h-group");
+  const head = el("div", "h-head");
+  add(head, el("h3", null, title), statusSpan(cls, badge));
+  add(section, head, body);
+  return section;
+}
+
+function hList(items, render) {
+  const ul = el("ul", "h-list");
+  items.forEach((item, i) => {
+    const li = el("li");
+    add(li, el("span", "h-idx", pad2(i + 1)), add(el("div"), render(item)));
+    ul.append(li);
+  });
+  return ul;
+}
+
+function hBody(...children) {
+  return add(el("div", "h-body"), children);
+}
+
+function mono(text) {
+  return el("span", "mono", text);
 }
 
 function renderHonest(d) {
@@ -522,45 +643,49 @@ function renderHonest(d) {
   const needs = d.review.triage.needs_human;
   const sonar = d.verify.sonar;
   const after = d.verify.after.findings;
-  const html = [
+  const prLink = extLink(d.approvalInbox.prUrl, "#" + d.pullRequest.number);
+  setContent(
+    $("#honest"),
     group(
       "Skipped as unsafe",
       skipped.length + " command",
       "warn",
-      '<ul class="h-list">' + skipped.map((s, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + '</span><div><p><code class="inl">' + esc(s.command) + "</code> was not executed.</p><span class=\"h-src\">" + esc(s.reason) + "</span></div></li>").join("") + "</ul>",
+      hList(skipped, (s) => [add(el("p"), el("code", "inl", s.command), " was not executed."), el("span", "h-src", s.reason)]),
     ),
     group(
       "Needs human review",
       needs.length + " items",
       "warn",
-      '<ul class="h-list">' + needs.map((n, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + "</span><div><p>" + rich(n.message) + '</p><span class="h-src">source: ' + esc(n.source) + "</span></div></li>").join("") + "</ul>",
+      hList(needs, (n) => [add(el("p"), richNodes(n.message)), el("span", "h-src", "source: " + n.source)]),
     ),
     group(
       "Still flagged after the repair",
       after.length + " finding",
       "warn",
-      '<ul class="h-list">' + after.map((f, i) => '<li><span class="h-idx">' + String(i + 1).padStart(2, "0") + "</span><div><p>" + esc(f.message) + ". The new Node.js line cites <code class=\"inl\">engines.node</code> in package.json, and the checker reads that dotted name as a file path. It looks like a false positive, but it is counted, not hidden.</p><span class=\"h-src\">" + esc(f.category) + " · " + esc(f.id) + "</span></div></li>").join("") + "</ul>",
+      hList(after, (f) => [
+        add(el("p"), f.message + ". The new Node.js line cites ", el("code", "inl", "engines.node"), " in package.json, and the checker reads that dotted name as a file path. It looks like a false positive, but it is counted, not hidden."),
+        el("span", "h-src", f.category + " · " + f.id),
+      ]),
     ),
     group(
       "SonarQube Cloud quality gate",
       sonar.status,
       "warn",
-      '<div class="h-body">Gate result: <span class="mono">' + esc(String(sonar.passed)) + "</span>. " + esc(sonar.reason) + ". No gate result is claimed, so this is <strong>not</strong> a pass. The repository itself ships <span class=\"mono\">sonar-project.properties</span> and a CI job that scans once <span class=\"mono\">SONAR_TOKEN</span> is set.</div>",
+      hBody("Gate result: ", mono(String(sonar.passed)), ". " + sonar.reason + ". No gate result is claimed, so this is ", el("strong", null, "not"), " a pass. The repository itself ships ", mono("sonar-project.properties"), " and a CI job that scans once ", mono("SONAR_TOKEN"), " is set."),
     ),
     group(
       "Approval Inbox",
       d.approvalInbox.status,
       "warn",
-      '<div class="h-body">PR <a href="' + esc(d.approvalInbox.prUrl) + '" target="_blank" rel="noopener">#' + d.pullRequest.number + "</a> is queued as <span class=\"mono\">" + esc(d.approvalInbox.status) + "</span> since " + fmtTime(d.approvalInbox.createdAt) + " WAT. Brief Keeper never merges its own pull requests; a person reviews and merges.</div>",
+      hBody("PR ", prLink, " is queued as ", mono(d.approvalInbox.status), " since " + fmtTime(d.approvalInbox.createdAt) + " WAT. Brief Keeper never merges its own pull requests; a person reviews and merges."),
     ),
     group(
       "Errors and warnings during the shift",
       d.run.warnings.length ? d.run.warnings.length + " recorded" : "none recorded",
       d.run.warnings.length ? "warn" : "ok",
-      '<div class="h-body">' + (d.run.warnings.length ? d.run.warnings.map(esc).join("<br>") : "None recorded.") + "</div>",
+      hBody(d.run.warnings.length ? d.run.warnings.flatMap((w, i) => (i ? [el("br"), w] : [w])) : "None recorded."),
     ),
-  ];
-  $("#honest").innerHTML = html.join("");
+  );
 }
 
 /* ---------------- Audit ---------------- */
@@ -576,7 +701,14 @@ function renderAudit(d) {
     ["Finding key", d.pullRequest.findingKey],
     ["Approval id", d.approvalInbox.id],
   ];
-  $("#audit-kv").innerHTML = rows.map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("");
+  setContent(
+    $("#audit-kv"),
+    rows.map(([k, v]) => {
+      const row = el("div");
+      add(row, el("dt", null, k), el("dd", null, v));
+      return row;
+    }),
+  );
   $("#shift-log").textContent = d.run.shiftLog.map((e) => JSON.stringify(e)).join("\n");
   $("#footer-meta").textContent = "MIT · " + d.project.tests.passed + "/" + d.project.tests.total + " tests · " + d.project.coverage.lines + "% lines · Tirion " + d.project.stack.tirion + " · Omega " + d.project.stack.omega;
 }
@@ -661,9 +793,11 @@ async function refreshLiveStatus() {
       fetchJson("/api/live-status").catch(() => ({ ok: false, status: 0, body: null })),
     ]);
     const h = health.body;
-    $("#live-backend").innerHTML = h && h.ok
-      ? '<span class="status ok">ok</span> ' + esc(h.service) + " · Node " + esc(h.nodeVersion) + " · GitHub API " + (h.githubReachable ? "reachable" : "unreachable")
-      : '<span class="status bad">unreachable</span> /api/health returned ' + esc(health.status || "network error");
+    if (h && h.ok) {
+      setContent($("#live-backend"), statusSpan("ok", "ok"), " " + h.service + " · Node " + h.nodeVersion + " · GitHub API " + (h.githubReachable ? "reachable" : "unreachable"));
+    } else {
+      setContent($("#live-backend"), statusSpan("bad", "unreachable"), " /api/health returned " + (health.status || "network error"));
+    }
 
     const d = live.body;
     if (!live.ok || !d || !d.ok) {
@@ -672,33 +806,55 @@ async function refreshLiveStatus() {
       $("#live-synced").textContent = fmtStamp(new Date().toISOString());
       return;
     }
+    const sub = (text) => el("span", "live-sub", text);
     const pr = d.pullRequest;
-    $("#live-pr").innerHTML = pr
-      ? '<span class="status ' + (pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral") + '">' + esc(pr.merged ? "merged" : pr.state) + "</span> " +
-        '<a href="' + esc(pr.html_url) + '" target="_blank" rel="noopener">#' + esc(pr.number) + " " + esc(pr.title) + "</a>" +
-        '<span class="live-sub">' + esc(pr.changed_files ?? "—") + " file · +" + esc(pr.additions ?? "—") + " −" + esc(pr.deletions ?? "—") + " · updated " + esc(fmtStamp(pr.updated_at)) + "</span>"
-      : '<span class="status warn">unavailable</span>';
+    if (pr) {
+      setContent(
+        $("#live-pr"),
+        statusSpan(pr.merged ? "ok" : pr.state === "open" ? "ok" : "neutral", pr.merged ? "merged" : pr.state),
+        " ",
+        extLink(pr.html_url, "#" + pr.number + " " + pr.title),
+        sub((pr.changed_files ?? "—") + " file · +" + (pr.additions ?? "—") + " −" + (pr.deletions ?? "—") + " · updated " + fmtStamp(pr.updated_at)),
+      );
+    } else {
+      setContent($("#live-pr"), statusSpan("warn", "unavailable"));
+    }
     const c = d.latestCommit;
-    $("#live-commit").innerHTML = c
-      ? '<a href="' + esc(c.html_url) + '" target="_blank" rel="noopener">' + esc(c.shortSha) + "</a> " + esc(c.message || "") + '<span class="live-sub">' + esc(fmtStamp(c.date)) + "</span>"
-      : '<span class="status warn">unavailable</span>';
+    if (c) {
+      setContent($("#live-commit"), extLink(c.html_url, c.shortSha), " " + (c.message || ""), sub(fmtStamp(c.date)));
+    } else {
+      setContent($("#live-commit"), statusSpan("warn", "unavailable"));
+    }
     const sl = d.shiftLog;
-    $("#live-shift").innerHTML = !sl
-      ? '<span class="status warn">unavailable</span>'
-      : sl.present
-        ? esc(sl.lineCount) + " lines · last entry " + esc(fmtStamp(sl.lastTimestamp))
-        : '<span class="status neutral">not published</span><span class="live-sub">' + esc(sl.note || "") + "</span>";
+    if (!sl) {
+      setContent($("#live-shift"), statusSpan("warn", "unavailable"));
+    } else if (sl.present) {
+      setContent($("#live-shift"), sl.lineCount + " lines · last entry " + fmtStamp(sl.lastTimestamp));
+    } else {
+      setContent($("#live-shift"), statusSpan("neutral", "not published"), sub(sl.note || ""));
+    }
     const sr = d.shiftReport;
     const mr = d.morningReport;
-    $("#live-report").innerHTML = sr
-      ? '<span class="status ok">loaded</span> <a href="' + esc(sr.url) + '" target="_blank" rel="noopener">' + esc(sr.path) + "</a>" +
-        '<span class="live-sub">run ' + esc(sr.report?.run?.runId ?? "—") + " · generated " + esc(fmtStamp(sr.report?.generatedAt)) +
-        (mr ? ' · <a href="' + esc(mr.url) + '" target="_blank" rel="noopener">' + esc(mr.path) + "</a> (" + esc(mr.lines) + " lines)" : "") + "</span>"
-      : '<span class="status warn">unavailable</span>';
+    if (sr) {
+      const reportSub = ["run " + (sr.report?.run?.runId ?? "—") + " · generated " + fmtStamp(sr.report?.generatedAt)];
+      if (mr) reportSub.push(" · ", extLink(mr.url, mr.path), " (" + mr.lines + " lines)");
+      setContent($("#live-report"), statusSpan("ok", "loaded"), " ", extLink(sr.url, sr.path), add(sub(""), reportSub));
+    } else {
+      setContent($("#live-report"), statusSpan("warn", "unavailable"));
+    }
     const so = d.sonar || {};
     const soClass = so.status === "OK" ? "ok" : so.status === "ERROR" ? "bad" : so.status === "not_configured" ? "neutral" : "warn";
-    $("#live-sonar").innerHTML = '<span class="status ' + soClass + '">' + esc(so.status || "unknown") + "</span>" + (so.note ? '<span class="live-sub">' + esc(so.note) + "</span>" : "");
-    $("#live-synced").innerHTML = esc(fmtStamp(d.fetchedAt)) + '<span class="live-sub">source: ' + esc(d.source) + (d.fallbackReason ? " · " + esc(d.fallbackReason) : "") + "</span>";
+    const sonarParts = [statusSpan(soClass, so.status || "unknown")];
+    if (so.metrics) {
+      const m = so.metrics;
+      const fmt = (v) => (v === undefined || v === null ? "—" : v);
+      sonarParts.push(sub("bugs " + fmt(m.bugs) + " · vulnerabilities " + fmt(m.vulnerabilities) + " · hotspots " + fmt(m.security_hotspots) + " · code smells " + fmt(m.code_smells) + " · duplication " + fmt(m.duplicated_lines_density) + "%"));
+    } else if (so.note) {
+      sonarParts.push(sub(so.note));
+    }
+    if (so.url) sonarParts.push(sub(extLink(so.url, "SonarQube Cloud dashboard")));
+    setContent($("#live-sonar"), sonarParts);
+    setContent($("#live-synced"), fmtStamp(d.fetchedAt), sub("source: " + d.source + (d.fallbackReason ? " · " + d.fallbackReason : "")));
 
     if (d.fallback) setPill("is-warn", "Live backend · partial (GitHub fallback)");
     else if (h && h.ok) setPill("is-live", "Live backend · connected");
@@ -720,49 +876,99 @@ const SEV_CLASS = { high: "bad", medium: "warn", low: "neutral" };
 function renderScanError(status, body) {
   const code = body && body.error ? body.error : "http_" + status;
   const msg = body && body.message ? body.message : "The scan request failed (HTTP " + status + ").";
-  $("#scan-result").innerHTML =
-    '<div class="scan-state bad-edge" id="scan-error" data-error="' + esc(code) + '"><span class="status bad">' + esc(code) + "</span><p>" + esc(msg) + "</p></div>";
+  const box = el("div", "scan-state bad-edge");
+  box.id = "scan-error";
+  box.dataset.error = String(code);
+  setContent(box, statusSpan("bad", code), el("p", null, msg));
+  setContent($("#scan-result"), box);
+}
+
+function scanState(id, cls, badgeCls, badge, text) {
+  const box = el("div", cls ? "scan-state " + cls : "scan-state");
+  box.id = id;
+  add(box, statusSpan(badgeCls, badge), el("p", null, text));
+  return box;
+}
+
+function scanHeading(text) {
+  return el("h3", "scan-h mono", text);
 }
 
 function renderScan(d) {
   const s = d.summary || {};
-  const head =
-    '<div class="scan-summary" id="scan-summary">' +
-    '<div class="scan-title"><a class="mono" href="' + esc(d.repoUrl) + '" target="_blank" rel="noopener">' + esc(d.repo) + "</a>" +
-    '<span class="mono scan-ref">@ ' + esc(d.ref) + (d.ref === d.defaultBranch ? " (default)" : "") + "</span></div>" +
-    '<dl class="scan-stats mono">' +
-    "<div><dt>Instruction files</dt><dd>" + (d.instructionFilesFound.length ? esc(d.instructionFilesFound.join(", ")) : '<span class="status neutral">none found</span>') + "</dd></div>" +
-    "<div><dt>Drift findings</dt><dd>" + esc(s.totalFindings ?? 0) + "</dd></div>" +
-    "<div><dt>Safe commands</dt><dd>" + esc(s.safeAllowlisted ?? 0) + "</dd></div>" +
-    "<div><dt>skipped_unsafe</dt><dd>" + esc(s.skippedUnsafe ?? 0) + "</dd></div>" +
-    "<div><dt>engines.node</dt><dd>" + esc(d.repository?.enginesNode ?? "—") + "</dd></div>" +
-    "<div><dt>Scanned</dt><dd>" + esc(fmtStamp(d.scannedAt)) + "</dd></div>" +
-    "</dl></div>";
+  const summary = el("div", "scan-summary");
+  summary.id = "scan-summary";
+  const title = el("div", "scan-title");
+  add(title, extLink(d.repoUrl, d.repo, "mono"), el("span", "mono scan-ref", "@ " + d.ref + (d.ref === d.defaultBranch ? " (default)" : "")));
+  const stats = el("dl", "scan-stats mono");
+  const stat = (label, value) => {
+    const row = el("div");
+    add(row, el("dt", null, label), add(el("dd"), value));
+    return row;
+  };
+  add(
+    stats,
+    stat("Instruction files", d.instructionFilesFound.length ? d.instructionFilesFound.join(", ") : statusSpan("neutral", "none found")),
+    stat("Drift findings", s.totalFindings ?? 0),
+    stat("Safe commands", s.safeAllowlisted ?? 0),
+    stat("skipped_unsafe", s.skippedUnsafe ?? 0),
+    stat("engines.node", d.repository?.enginesNode ?? "—"),
+    stat("Scanned", fmtStamp(d.scannedAt)),
+  );
+  add(summary, title, stats);
 
-  let findingsHtml;
+  let findingsNode;
   if (d.instructionFilesFound.length === 0) {
-    findingsHtml = '<div class="scan-state" id="scan-no-instructions"><span class="status neutral">no instruction files</span><p>' + esc(d.message || "No instruction files found.") + "</p></div>";
+    findingsNode = scanState("scan-no-instructions", "", "neutral", "no instruction files", d.message || "No instruction files found.");
   } else if (d.findings.length === 0) {
-    findingsHtml = '<div class="scan-state ok-edge" id="scan-clean"><span class="status ok">no drift</span><p>Every claim in ' + esc(d.instructionFilesFound.join(", ")) + " matches the repository at " + esc(d.ref) + ".</p></div>";
+    findingsNode = scanState("scan-clean", "ok-edge", "ok", "no drift", "Every claim in " + d.instructionFilesFound.join(", ") + " matches the repository at " + d.ref + ".");
   } else {
-    findingsHtml = '<ul class="scan-findings" id="scan-findings">' + d.findings.map((f) =>
-      '<li><div class="sf-top"><span class="status ' + (SEV_CLASS[f.severity] || "neutral") + '">' + esc(f.category) + '</span><span class="mono sf-file">' + esc(f.filePath) + " · " + esc(f.severity) + "</span></div>" +
-      "<p>" + esc(f.message) + "</p>" +
-      '<p class="mono sf-fix"><span>Suggested fix:</span> ' + esc(f.suggestedFix || "—") + "</p></li>").join("") + "</ul>";
+    findingsNode = el("ul", "scan-findings");
+    findingsNode.id = "scan-findings";
+    for (const f of d.findings) {
+      const li = el("li");
+      const top = el("div", "sf-top");
+      add(top, statusSpan(SEV_CLASS[f.severity] || "neutral", f.category), el("span", "mono sf-file", f.filePath + " · " + f.severity));
+      const fix = el("p", "mono sf-fix");
+      add(fix, el("span", null, "Suggested fix:"), " " + (f.suggestedFix || "—"));
+      add(li, top, el("p", null, f.message), fix);
+      findingsNode.append(li);
+    }
   }
 
-  const cmdsHtml = d.commands.length === 0 ? "" :
-    '<div class="table-wrap scan-cmds"><table class="cmds" id="scan-commands"><thead><tr><th scope="col">Documented command</th><th scope="col">Classification</th><th scope="col">Reason</th></tr></thead><tbody>' +
-    d.commands.map((c) =>
-      '<tr><td class="cmd mono" data-label="Command">' + esc(c.command) + '</td><td data-label="Classification"><span class="status ' + (c.safe ? "ok" : "warn") + '">' + esc(c.classification) + '</span></td><td data-label="Reason">' + esc(c.reason) + "</td></tr>").join("") +
-    "</tbody></table></div>";
-
-  $("#scan-result").innerHTML = head +
-    '<h3 class="scan-h mono">Findings</h3>' + findingsHtml +
-    (cmdsHtml ? '<h3 class="scan-h mono">Documented commands · classified, not executed</h3>' + cmdsHtml : "") +
-    '<p class="note mono">Engine: ' + esc(d.engine) + "</p>";
+  const parts = [summary, scanHeading("Findings"), findingsNode];
+  if (d.commands.length > 0) {
+    const wrap = el("div", "table-wrap scan-cmds");
+    const table = el("table", "cmds");
+    table.id = "scan-commands";
+    const headRow = el("tr");
+    for (const label of ["Documented command", "Classification", "Reason"]) {
+      const th = el("th", null, label);
+      th.scope = "col";
+      headRow.append(th);
+    }
+    const thead = el("thead");
+    thead.append(headRow);
+    const tbody = el("tbody");
+    for (const c of d.commands) {
+      const tr = el("tr");
+      const cmd = el("td", "cmd mono", c.command);
+      cmd.dataset.label = "Command";
+      const cls = el("td");
+      cls.dataset.label = "Classification";
+      cls.append(statusSpan(c.safe ? "ok" : "warn", c.classification));
+      const reason = el("td", null, c.reason);
+      reason.dataset.label = "Reason";
+      add(tr, cmd, cls, reason);
+      tbody.append(tr);
+    }
+    add(table, thead, tbody);
+    wrap.append(table);
+    parts.push(scanHeading("Documented commands · classified, not executed"), wrap);
+  }
+  parts.push(el("p", "note mono", "Engine: " + d.engine));
+  setContent($("#scan-result"), parts);
 }
-
 let scanBusy = false;
 async function runScan(repo, ref) {
   if (scanBusy) return;
@@ -776,7 +982,12 @@ async function runScan(repo, ref) {
   btn.disabled = true;
   btn.textContent = "Scanning…";
   $("#scan-result").setAttribute("aria-busy", "true");
-  $("#scan-result").innerHTML = '<div class="scan-state loading" id="scan-loading"><span class="scan-spinner" aria-hidden="true"></span><p class="mono">Scanning ' + esc(value) + (ref ? " @ " + esc(ref) : "") + " live via /api/scan…</p></div>";
+  const loading = el("div", "scan-state loading");
+  loading.id = "scan-loading";
+  const spinner = el("span", "scan-spinner");
+  spinner.setAttribute("aria-hidden", "true");
+  add(loading, spinner, el("p", "mono", "Scanning " + value + (ref ? " @ " + ref : "") + " live via /api/scan…"));
+  setContent($("#scan-result"), loading);
   try {
     const payload = ref ? { repo: value, ref } : { repo: value };
     const r = await fetchJson("/api/scan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
@@ -824,5 +1035,5 @@ load()
   })
   .catch((err) => {
     console.error(err);
-    $("#main").insertAdjacentHTML("afterbegin", '<p class="wrap">Could not load the shift report data.</p>');
+    $("#main").prepend(el("p", "wrap", "Could not load the shift report data."));
   });
