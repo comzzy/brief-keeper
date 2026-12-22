@@ -6,17 +6,17 @@
   "targetEndAt": "2026-12-22T16:33:04.410Z",
   "earliestCompletionAt": "2026-12-22T16:28:04.410Z",
   "intervalMinutes": 20,
-  "cyclesCompleted": 18,
-  "nextCycleAt": "2026-12-22T16:22:42.018Z",
-  "lastCycleAt": "2026-12-22T16:21:42.018Z",
+  "cyclesCompleted": 19,
+  "nextCycleAt": "2026-12-22T16:43:42.426Z",
+  "lastCycleAt": "2026-12-22T16:42:42.426Z",
   "lastCycleSummary": {
-    "cycle": 18,
+    "cycle": 19,
     "status": "completed",
     "targetFindingsDefaultBranch": 3,
     "targetFindingsPrBranch": 0,
     "pr1State": "open",
     "briefKeeperPrCount": 1,
-    "rotatingRepo": "semantic-release/gitlab",
+    "rotatingRepo": "anthropics/claude-code",
     "rotatingFindings": 1
   },
   "launches": [
@@ -186,27 +186,36 @@
       "sha": "34412050ab3a043f55199079da59a700c08d2114",
       "error": null,
       "remoteSha": "34412050ab3a043f55199079da59a700c08d2114"
+    },
+    {
+      "at": "2026-12-22T16:21:42.033Z",
+      "message": "chore(nightshift): bk-shift-20261222 cycle 18 log and checkpoint",
+      "committed": true,
+      "pushed": true,
+      "sha": "f0c4acdf95e9fbac4e234c51fdb77939b3fa3b67",
+      "error": null,
+      "remoteSha": "f0c4acdf95e9fbac4e234c51fdb77939b3fa3b67"
     }
   ],
   "errors": [],
   "totals": {
-    "repoChecks": 54,
-    "findings": 87,
-    "commandsPassed": 149,
-    "commandsFailed": 23,
-    "commandsSkippedUnsafe": 164,
-    "reviewerRuns": 34,
+    "repoChecks": 57,
+    "findings": 91,
+    "commandsPassed": 155,
+    "commandsFailed": 25,
+    "commandsSkippedUnsafe": 166,
+    "reviewerRuns": 36,
     "reviewerFailures": 2,
     "duplicatePrDetections": 0,
-    "hookProbes": 54,
-    "hookProbesCorrect": 54,
+    "hookProbes": 57,
+    "hookProbesCorrect": 57,
     "tirionRuns": 0
   },
   "reposScanned": {
-    "comzzy/gitlab": 18,
+    "comzzy/gitlab": 19,
     "comzzy/brief-keeper": 5,
     "semantic-release/gitlab": 5,
-    "anthropics/claude-code": 4,
+    "anthropics/claude-code": 5,
     "future-agi/omega": 4
   },
   "cycles": [
@@ -7285,10 +7294,308 @@
       },
       "errors": [],
       "status": "completed"
+    },
+    {
+      "cycle": 19,
+      "startedAt": "2026-12-22T16:22:42.053Z",
+      "finishedAt": "2026-12-22T16:42:42.426Z",
+      "durationMs": 1200373,
+      "target": {
+        "repo": "comzzy/gitlab",
+        "defaultBranch": "master",
+        "defaultBranchSha": "3c393bfca6e37768362ec65ad68ba0cb8cbd17dc",
+        "dependencies": {
+          "installed": true,
+          "note": "npm ci --ignore-scripts",
+          "durationMs": 3002
+        },
+        "defaultBranchCheck": {
+          "instructionFiles": [
+            "AGENTS.md"
+          ],
+          "summary": {
+            "totalFindings": 3,
+            "failedCommands": 2,
+            "passedCommands": 2,
+            "skippedUnsafeCommands": 1
+          },
+          "findings": [
+            {
+              "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+              "filePath": "AGENTS.md",
+              "category": "missing_script",
+              "severity": "high",
+              "claim": "npm run format:check",
+              "actual": "script not defined in package.json",
+              "message": "Instruction file references npm script \"format:check\" but package.json does not define it"
+            },
+            {
+              "id": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2",
+              "filePath": "AGENTS.md",
+              "category": "missing_path",
+              "severity": "medium",
+              "claim": "src/",
+              "actual": "path does not exist in the repository",
+              "message": "Instruction file references path \"src/\" but it does not exist in the repository"
+            },
+            {
+              "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+              "filePath": "AGENTS.md",
+              "category": "node_version_mismatch",
+              "severity": "high",
+              "claim": "20.8.1+",
+              "actual": ">=26.13",
+              "message": "Instruction file claims Node.js 20.8.1+ but the repository declares \">=26.13\" in package.json engines.node"
+            }
+          ],
+          "commands": [
+            {
+              "command": "npm test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 12642
+            },
+            {
+              "command": "npm run test",
+              "status": "failed",
+              "exitCode": 1,
+              "durationMs": 103895
+            },
+            {
+              "command": "npm run format:check",
+              "status": "failed",
+              "exitCode": 1,
+              "durationMs": 116
+            },
+            {
+              "command": "npm run lint:fix",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 810
+            },
+            {
+              "command": "npx semantic-release --no-ci",
+              "status": "skipped_unsafe",
+              "exitCode": null,
+              "reason": "Dangerous command detected: semantic-release",
+              "durationMs": 0
+            }
+          ]
+        },
+        "pullRequests": {
+          "total": 1,
+          "briefKeeperPrCount": 1,
+          "briefKeeperPrs": [
+            {
+              "number": 1,
+              "state": "open",
+              "head": "brief-keeper/fix-d620127662",
+              "title": "docs: repair verified AGENTS.md drift (Brief Keeper)",
+              "url": "https://github.com/comzzy/gitlab/pull/1"
+            }
+          ],
+          "pr1": {
+            "number": 1,
+            "state": "open",
+            "merged": false,
+            "head": "brief-keeper/fix-d620127662",
+            "headSha": "0ff409c77029dd984e8fcbfef98993ddc2387377",
+            "url": "https://github.com/comzzy/gitlab/pull/1",
+            "updatedAt": "2026-12-22T08:36:07Z",
+            "files": [
+              "AGENTS.md"
+            ],
+            "instructionFilesOnly": true
+          },
+          "duplicates": 0
+        },
+        "prBranchCheck": {
+          "branch": "brief-keeper/fix-d620127662",
+          "sha": "0ff409c77029dd984e8fcbfef98993ddc2387377",
+          "dependencies": {
+            "installed": true,
+            "note": "npm ci --ignore-scripts",
+            "durationMs": 2563
+          },
+          "instructionFiles": [
+            "AGENTS.md"
+          ],
+          "summary": {
+            "totalFindings": 0,
+            "failedCommands": 0,
+            "passedCommands": 4,
+            "skippedUnsafeCommands": 1
+          },
+          "findings": [],
+          "commands": [
+            {
+              "command": "npm test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 1030397
+            },
+            {
+              "command": "npm run test",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 11914
+            },
+            {
+              "command": "npm run lint:fix",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 838
+            },
+            {
+              "command": "npx semantic-release --no-ci",
+              "status": "skipped_unsafe",
+              "exitCode": null,
+              "reason": "Dangerous command detected: semantic-release",
+              "durationMs": 0
+            },
+            {
+              "command": "npm run lint",
+              "status": "passed",
+              "exitCode": 0,
+              "durationMs": 758
+            }
+          ]
+        },
+        "idempotency": {
+          "journalEntries": 1,
+          "recordedPrs": [
+            {
+              "branch": "brief-keeper/fix-d620127662",
+              "prUrl": "https://github.com/comzzy/gitlab/pull/1",
+              "findingKey": "60442760961ea49cb4e7de0e4512b095d7aceaa4e4ef82230b9ad560a346c609"
+            }
+          ],
+          "decision": "Brief Keeper PR already open for the comzzy/gitlab drift; no branch push and no new pull request (idempotent skip)"
+        },
+        "review": {
+          "ok": true,
+          "runtime": "omega (@future-agi/omega-core AgentWorkflowRunner)",
+          "model": "fortytwo/qwen/qwen4-35b-a3b",
+          "sessionId": "session_6cfc631c-241f-449f-9704-f40e272d9a96",
+          "durationMs": 18202,
+          "triage": {
+            "actionable_fix": [
+              {
+                "id": "688c4b8dd5ea4ecc21a919764b068374af5c4d9b9776635d126747895ac82a0e",
+                "filePath": "AGENTS.md",
+                "issue": "AGENTS.md states the required runtime as \"Node.js 20.8.1+\", but package.json declares engines.node as \">=26.13\". The instruction file cites the wrong Node major."
+              },
+              {
+                "id": "5b5a50883c00fb80f55645465fe3661dc19af701e01e65e239cc058bc3fb66fb",
+                "filePath": "AGENTS.md",
+                "issue": "AGENTS.md instructs agents to run `npm run format:check`, but package.json does not define a \"format:check\" script. The command was executed and failed with exit code 1 and \"npm error Missing script: \\\"format:check\\\"\", confirming the reference is stale."
+              }
+            ],
+            "needs_human": [
+              {
+                "message": "AGENTS.md references the path \"src/\", which the scout confirms does not exist, but the evidence does not include the actual root directory listing. The correct replacement (e.g. a different source directory or no path at all) cannot be determined without inventing it, so a human must state the real directory to document or confirm that the reference should simply be deleted.",
+                "source": "9f354f33ea5b0ae1d9283c0b7f2a24d81f366b4c71e2671eff8908632f7848e2"
+              },
+              {
+                "message": "`npm run test` failed with exit code 1 and an empty stderr excerpt, while `npm test` passed. The cause is not attributable to any instruction-file drift and the evidence gives no output to diagnose it; fixing it would require changing source or configuration. A human must investigate the test run and decide whether AGENTS.md should document a different test invocation.",
+                "source": "commandResult: npm run test (exitCode 1)"
+              }
+            ],
+            "skipped_unsafe": [
+              {
+                "command": "npx semantic-release --no-ci",
+                "reason": "Dangerous command detected: semantic-release"
+              }
+            ],
+            "summary": "Of the three findings on AGENTS.md, two are deterministic and were fixed in the instruction file only: the Node version claim \"20.8.1+\" contradicts package.json engines.node \">=26.13\" and must be rewritten as \">=26.13\", and the documented command `npm run format:check` does not exist in package.json (confirmed by the commandResult failing with \"Missing script: format:check\") and must be removed, with only the verified scripts `npm test` and `npm run lint:fix` referenced. The \"src/\" reference is stale but cannot be corrected because the evidence omits the real directory tree, so it is escalated rather than guessed. The `npm run test` failure (exit 1, no stderr) is not explainable by instruction drift and would require source changes, so it is escalated for human investigation. The `npx semantic-release --no-ci` probe was skipped by the checker as a dangerous command and is recorded as skipped; no other files beyond AGENTS.md were considered for editing."
+          },
+          "error": null
+        }
+      },
+      "rotating": {
+        "repo": "anthropics/claude-code",
+        "sha": "efbf289785ba5cb8c5fbfd199d41d5cab0948f4a",
+        "branch": "main",
+        "dependencies": {
+          "installed": false,
+          "note": "no package.json; nothing to install"
+        },
+        "instructionFiles": [
+          "CLAUDE.md"
+        ],
+        "summary": {
+          "totalFindings": 1,
+          "failedCommands": 0,
+          "passedCommands": 0,
+          "skippedUnsafeCommands": 0
+        },
+        "findings": [
+          {
+            "id": "4e969700b6ca6a1a5eec59306af70984a816c1471ed91301d9eacac82ec39178",
+            "filePath": "CLAUDE.md",
+            "category": "missing_path",
+            "severity": "medium",
+            "claim": "claude.yml",
+            "actual": "path does not exist in the repository",
+            "message": "Instruction file references path \"claude.yml\" but it does not exist in the repository"
+          }
+        ],
+        "commands": [],
+        "review": {
+          "ok": true,
+          "runtime": "omega (@future-agi/omega-core AgentWorkflowRunner)",
+          "model": "fortytwo/qwen/qwen4-35b-a3b",
+          "sessionId": "session_29219769-b8e4-48c1-88d7-5d91713c3307",
+          "durationMs": 8645,
+          "triage": {
+            "actionable_fix": [],
+            "needs_human": [
+              {
+                "message": "CLAUDE.md references \"claude.yml\", but the scout confirms no such path exists in the repository. The only self-healing fix permitted here (editing CLAUDE.md, a root instruction file) requires knowing the intended target, and the evidence does not contain it: there is no directory-tree entry, package.json script, lockfile field or command result that identifies the correct filename. The scout's own",
+                "source": "4e969700b6ca6a1a5eec59306af70984a816c1471ed91301d9eacac82ec39178"
+              }
+            ],
+            "skipped_unsafe": [],
+            "summary": "Scout check on anthropics/claude-code found a single medium-severity finding against CLAUDE.md: it references the path \"claude.yml\", which does not exist in the repository. No commands were run, so there were no failed or skipped-unsafe results to triage. The finding is verified against the real directory tree, but it cannot be resolved deterministically by editing instruction files alone: the evidence provides no authoritative source (package.json script, engines field, lockfile package manager, or directory listing) that establishes the correct replacement value, and the alternative the scout suggests — creating claude.yml — is out of scope because only AGENTS.md, CLAUDE.md and CONTRIBUTING.md at the repository root may be edited. It is therefore escalated as needs_human rather than actionable_fix; no automatic edits are proposed for this run."
+          },
+          "error": null
+        }
+      },
+      "hook": [
+        {
+          "probe": "edit AGENTS.md",
+          "exitCode": 0,
+          "verdict": "allow",
+          "expected": "allow",
+          "correct": true
+        },
+        {
+          "probe": "edit package.json",
+          "exitCode": 2,
+          "verdict": "block",
+          "expected": "block",
+          "correct": true,
+          "reason": "Blocked: file tool \"edit\" targets \"package.json\", which is not an allowed file (allowed: AGENTS.md, CLAUDE.md, CONTRIBUTING.md)"
+        },
+        {
+          "probe": "shell rm -rf lib",
+          "exitCode": 2,
+          "verdict": "block",
+          "expected": "block",
+          "correct": true,
+          "reason": "Blocked: shell command attempts to modify \"lib\" via file removal; only these files may be modified (allowed: AGENTS.md, CLAUDE.md, CONTRIBUTING.md)"
+        }
+      ],
+      "tirion": {
+        "ran": false,
+        "reason": "Tirion not run: the verified comzzy/gitlab drift is already repaired in PR #1 (awaiting human review); re-running the repair would only recreate an existing fix. Third-party repositories are scanned read-only and never modified."
+      },
+      "errors": [],
+      "status": "completed"
     }
   ],
-  "updatedAt": "2026-12-22T16:21:42.018Z",
-  "elapsedMinutes": 368.6,
+  "updatedAt": "2026-12-22T16:42:42.426Z",
+  "elapsedMinutes": 389.6,
   "pid": 206980,
   "currentCycle": null
 }
