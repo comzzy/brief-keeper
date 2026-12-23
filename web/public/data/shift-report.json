@@ -16,13 +16,13 @@
     "license": "MIT",
     "commit": "5541752dd2655192d509ec5f791f73153a82e7d1",
     "tests": {
-      "passed": 20,
-      "total": 20
+      "passed": 33,
+      "total": 33
     },
     "coverage": {
-      "lines": 81.18,
-      "branches": 67.46,
-      "functions": 83.83
+      "lines": 85.55,
+      "branches": 72.73,
+      "functions": 88.26
     },
     "stack": {
       "tirion": "0.6.0.998",

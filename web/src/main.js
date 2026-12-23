@@ -168,9 +168,9 @@ function renderMetrics(d) {
   setContent(
     $("#metrics"),
     item(c.findingsBefore, "→ " + c.findingsAfter, "Drift findings in AGENTS.md, before → after"),
-    item(c.failedCommandsBefore, "→ " + c.failedCommandsAfter, "Failing documented commands, before → after"),
-    item("1", "PR", "Opened, 0 duplicates after crash and resume"),
     item(d.project.tests.passed, "/" + d.project.tests.total, "Unit tests passing · " + d.project.coverage.lines + "% line coverage"),
+    item("16h 34m", "unattended", "Across 50 cycles in 2 shifts · latest shift 10h 05m"),
+    item("3", "live PRs", "Instruction files only, waiting for human review"),
   );
 }
 
