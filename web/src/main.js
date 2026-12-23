@@ -1038,6 +1038,49 @@ load()
     $("#main").prepend(el("p", "wrap", "Could not load the shift report data."));
   });
 
+/* Shared renderers for the Night Shift sections (Shift #1 and Shift #2). */
+function fillKeyValues(selector, rows) {
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of rows) {
+    const row = el("div");
+    row.append(el("dt", null, k), el("dd", null, v));
+    frag.append(row);
+  }
+  $(selector).replaceChildren(frag);
+}
+
+function fillRepoList(selector, reposScanned) {
+  const list = $(selector);
+  list.replaceChildren();
+  for (const [repo, count] of Object.entries(reposScanned)) {
+    const li = el("li");
+    li.append(extLink("https://github.com/" + repo, repo), el("span", "count", count + "×"));
+    list.append(li);
+  }
+}
+
+function fillCycleTable(selector, cycles) {
+  const tbody = $(selector);
+  tbody.replaceChildren();
+  for (const c of cycles) {
+    const tr = el("tr");
+    const values = [
+      String(c.cycle).padStart(2, "0"),
+      c.startedWat,
+      c.duration,
+      c.defaultFindings + " / " + (c.prBranchFindings ?? "—"),
+      String(c.briefKeeperPrs),
+      c.rotatingRepo + " (" + c.rotatingFindings + ")",
+      c.hookCorrect + "/" + c.hookProbes,
+    ];
+    for (const v of values) tr.append(el("td", "mono", v));
+    const statusCell = el("td");
+    statusCell.append(statusSpan(c.status === "completed" && c.errors === 0 ? "ok" : "bad", c.status));
+    tr.append(statusCell);
+    tbody.append(tr);
+  }
+}
+
 /* ---------------- Unattended Night Shift + live PRs ---------------- */
 function metricItem(value, smallText, label) {
   const li = el("li");
@@ -1076,21 +1119,9 @@ function renderNightShift(n) {
     ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
     ["Log entries", s.logEntries + " for this run in runs/shift.jsonl"],
   ];
-  const frag = document.createDocumentFragment();
-  for (const [k, v] of rows) {
-    const row = el("div");
-    row.append(el("dt", null, k), el("dd", null, v));
-    frag.append(row);
-  }
-  $("#shift-kv").replaceChildren(frag);
+  fillKeyValues("#shift-kv", rows);
 
-  const repos = $("#shift-repos");
-  repos.replaceChildren();
-  for (const [repo, count] of Object.entries(s.reposScanned)) {
-    const li = el("li");
-    li.append(extLink("https://github.com/" + repo, repo), el("span", "count", count + "×"));
-    repos.append(li);
-  }
+  fillRepoList("#shift-repos", s.reposScanned);
   const stack = $("#shift-stack");
   stack.replaceChildren();
   for (const line of [
@@ -1120,25 +1151,7 @@ function renderNightShift(n) {
   ];
   setContent($("#shift-honest"), honest);
 
-  const tbody = $("#cycle-table tbody");
-  tbody.replaceChildren();
-  for (const c of n.cycles) {
-    const tr = el("tr");
-    const cells = [
-      String(c.cycle).padStart(2, "0"),
-      c.startedWat,
-      c.duration,
-      c.defaultFindings + " / " + (c.prBranchFindings ?? "—"),
-      String(c.briefKeeperPrs),
-      c.rotatingRepo + " (" + c.rotatingFindings + ")",
-      c.hookCorrect + "/" + c.hookProbes,
-    ];
-    for (const v of cells) tr.append(el("td", "mono", v));
-    const st = el("td");
-    st.append(statusSpan(c.status === "completed" && c.errors === 0 ? "ok" : "bad", c.status));
-    tr.append(st);
-    tbody.append(tr);
-  }
+  fillCycleTable("#cycle-table tbody", n.cycles);
 }
 
 function renderLivePrs(n) {
@@ -1220,21 +1233,9 @@ function renderNightShift2(n) {
     ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
     ["Log entries", s.logEntries + " for this run in runs/shift-2.jsonl"],
   ];
-  const frag = document.createDocumentFragment();
-  for (const [k, v] of rows) {
-    const row = el("div");
-    row.append(el("dt", null, k), el("dd", null, v));
-    frag.append(row);
-  }
-  $("#shift2-kv").replaceChildren(frag);
+  fillKeyValues("#shift2-kv", rows);
 
-  const repos = $("#shift2-repos");
-  repos.replaceChildren();
-  for (const [repo, count] of Object.entries(s.reposScanned)) {
-    const li = el("li");
-    li.append(extLink("https://github.com/" + repo, repo), el("span", "count", count + "×"));
-    repos.append(li);
-  }
+  fillRepoList("#shift2-repos", s.reposScanned);
   const sonar = $("#shift2-sonar");
   sonar.replaceChildren();
   for (const line of [
@@ -1262,25 +1263,7 @@ function renderNightShift2(n) {
   ];
   setContent($("#shift2-honest"), honest);
 
-  const tbody = $("#cycle-table-2 tbody");
-  tbody.replaceChildren();
-  for (const c of n.cycles) {
-    const tr = el("tr");
-    const cells = [
-      String(c.cycle).padStart(2, "0"),
-      c.startedWat,
-      c.duration,
-      c.defaultFindings + " / " + (c.prBranchFindings ?? "—"),
-      String(c.briefKeeperPrs),
-      c.rotatingRepo + " (" + c.rotatingFindings + ")",
-      c.hookCorrect + "/" + c.hookProbes,
-    ];
-    for (const v of cells) tr.append(el("td", "mono", v));
-    const st = el("td");
-    st.append(statusSpan(c.status === "completed" && c.errors === 0 ? "ok" : "bad", c.status));
-    tr.append(st);
-    tbody.append(tr);
-  }
+  fillCycleTable("#cycle-table-2 tbody", n.cycles);
 }
 
 async function loadNightShift2() {
