@@ -155,3 +155,106 @@ export async function checkSonarQualityGate({
       : "Quality gate response did not include a project status";
   return errorResult(key, normalizedBranch, reason, conditions);
 }
+
+function buildOpenIssuesUrl(baseUrl, projectKey) {
+  const base =
+    typeof baseUrl === "string" && baseUrl.trim() !== ""
+      ? stripTrailingSlashes(baseUrl.trim())
+      : DEFAULT_BASE_URL;
+  const url = new URL(`${base}/api/issues/search`);
+  url.searchParams.set("componentKeys", projectKey);
+  url.searchParams.set("resolved", "false");
+  url.searchParams.set("ps", "20");
+  return url.toString();
+}
+
+function issuesResult(status, projectKey, reason, total = null, issues = []) {
+  return { status, projectKey, total, issues, reason };
+}
+
+function summarizeIssue(issue) {
+  if (!isRecord(issue)) {
+    return null;
+  }
+  const text = (value) => (typeof value === "string" ? value : null);
+  return {
+    key: text(issue.key),
+    rule: text(issue.rule),
+    severity: text(issue.severity),
+    type: text(issue.type),
+    component: text(issue.component),
+    line: typeof issue.line === "number" ? issue.line : null,
+    message: text(issue.message),
+    status: text(issue.status),
+  };
+}
+
+/**
+ * Lists the open (unresolved) SonarQube issues for a project so the pipeline
+ * can read the concrete findings behind the quality-gate status.
+ *
+ * Queries /api/issues/search?componentKeys=<key>&resolved=false&ps=20.
+ *
+ * @param {object} options Connection options.
+ * @param {string} [options.projectKey] Sonar project key; when absent the
+ *   lookup is reported as not configured.
+ * @param {string} [options.token] Optional bearer token for authenticated APIs.
+ * @param {string} [options.baseUrl] API base URL (default https://sonarcloud.io).
+ * @param {function} [options.fetchImpl] Fetch implementation (default global fetch).
+ * @returns {Promise<object>} Result with status, total, issues and reason.
+ */
+export async function fetchOpenSonarIssues({
+  projectKey,
+  token,
+  baseUrl = DEFAULT_BASE_URL,
+  fetchImpl = fetch,
+} = {}) {
+  if (typeof projectKey !== "string" || projectKey.trim() === "") {
+    return issuesResult(
+      "not_configured",
+      null,
+      "SONAR_PROJECT_KEY is not configured for this repository",
+    );
+  }
+  const key = projectKey.trim();
+  if (typeof fetchImpl !== "function") {
+    return issuesResult("fetch_error", key, "No fetch implementation is available");
+  }
+
+  const url = buildOpenIssuesUrl(baseUrl, key);
+  const headers = { accept: "application/json" };
+  if (typeof token === "string" && token.trim() !== "") {
+    headers.authorization = `Bearer ${token.trim()}`;
+  }
+
+  let response;
+  try {
+    response = await fetchImpl(url, { headers });
+  } catch (error) {
+    return issuesResult("fetch_error", key, `Open issues request failed: ${errorMessage(error)}`);
+  }
+  if (!isRecord(response) || typeof response.ok !== "boolean") {
+    return issuesResult("fetch_error", key, "Open issues request returned no valid response");
+  }
+  if (!response.ok) {
+    return issuesResult("error", key, `SonarQube API returned HTTP ${response.status}`);
+  }
+
+  let body;
+  try {
+    body = await response.json();
+  } catch (error) {
+    return issuesResult("error", key, `Could not parse SonarQube response: ${errorMessage(error)}`);
+  }
+  if (!isRecord(body) || !Array.isArray(body.issues)) {
+    return issuesResult("error", key, "Open issues response did not include an issues list");
+  }
+
+  const issues = body.issues.map(summarizeIssue).filter((issue) => issue !== null);
+  const total = typeof body.total === "number" ? body.total : issues.length;
+  const reason =
+    total === 0
+      ? "SonarQube reports no open issues"
+      : `SonarQube reports ${total} open issue${total === 1 ? "" : "s"}`;
+  return issuesResult("ok", key, reason, total, issues);
+}

@@ -1189,3 +1189,108 @@ async function loadNightShift() {
   }
 }
 void loadNightShift().catch((err) => console.error(err));
+
+/* ---------------- Unattended Night Shift #2 ---------------- */
+function renderNightShift2(n) {
+  const s = n.shift;
+  const t = s.totals;
+  setContent(
+    $("#shift2-metrics"),
+    metricItem(String(s.cyclesCompleted), "/ " + s.cyclesCompleted, "Unattended cycles completed"),
+    metricItem(String(s.elapsedMinutes), "min", "Wall-clock time · " + s.elapsed),
+    metricItem(String(s.errors), "errors", "Errors recorded · " + s.pushesFailed + " failed pushes of " + s.pushesAttempted),
+    metricItem("50", "cycles", "Both shifts combined · 16h 34m 49s unattended"),
+    metricItem(String(t.hookProbesCorrect), "/ " + t.hookProbes, "Tirion hook probes with the correct verdict"),
+    metricItem(String(t.commandsSkippedUnsafe), "skipped", "Unsafe or non-allowlisted commands never run"),
+    metricItem(String(t.repoChecks), "checks", "Repository checks · " + t.findings + " drift findings recorded"),
+    metricItem("Passed", "", "SonarQube Cloud quality gate on comzzy/brief-keeper"),
+  );
+  const rows = [
+    ["Shift", s.runId],
+    ["Status", s.status],
+    ["Started", s.startedDateWat + ", " + s.startedWat],
+    ["Finished", s.finishedDateWat + ", " + s.finishedWat],
+    ["Elapsed", s.elapsed + " (" + s.elapsedMinutes + " min)"],
+    ["Cycle spacing", "about " + s.intervalMinutes + " minutes"],
+    ["Process launches", s.launches + " (initial launch, no relaunch needed)"],
+    ["Git pushes", s.pushesAttempted + " attempted, " + s.pushesFailed + " failed"],
+    ["Safe commands", t.commandsPassed + " passed, " + t.commandsFailed + " failed"],
+    ["Omega Reviewer runs", t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed"],
+    ["Duplicate PR detections", String(t.duplicatePrDetections)],
+    ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
+    ["Log entries", s.logEntries + " for this run in runs/shift-2.jsonl"],
+  ];
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of rows) {
+    const row = el("div");
+    row.append(el("dt", null, k), el("dd", null, v));
+    frag.append(row);
+  }
+  $("#shift2-kv").replaceChildren(frag);
+
+  const repos = $("#shift2-repos");
+  repos.replaceChildren();
+  for (const [repo, count] of Object.entries(s.reposScanned)) {
+    const li = el("li");
+    li.append(extLink("https://github.com/" + repo, repo), el("span", "count", count + "×"));
+    repos.append(li);
+  }
+  const sonar = $("#shift2-sonar");
+  sonar.replaceChildren();
+  for (const line of [
+    "verify_and_gate · reads the quality gate (/api/qualitygates/project_status)",
+    "verify_and_gate · reads open issues (/api/issues/search, resolved=false)",
+    "open_pr_and_queue · hard block when sonar.passed is false",
+    "Blocked runs return blocked_by_sonar and queue a needs_human inbox item",
+    "Nothing is pushed or opened while the SonarQube gate fails",
+  ]) sonar.append(el("li", null, line));
+
+  const longCycles = n.cycles.filter((c) => c.duration.includes("h")).map((c) => c.cycle);
+  const honest = [
+    group("Slow cycles", longCycles.length + " cycles over 1 hour", "warn", hBody(
+      el("p", null, "Cycles " + longCycles.join(", ") + " each took more than an hour, and cycles 11, 12 and 14 took 28 to 59 minutes, between 01:18 and 05:54 WAT. They still completed with 0 errors, and the shift finished after its 10-hour target."),
+    )),
+    group("Pull requests", "idempotent", "ok", hBody(
+      el("p", null, "PR #1 on comzzy/gitlab stayed open with 1 Brief Keeper PR and 0 duplicates on every cycle. The Night Shift runner never pushes branches or opens pull requests on any repository."),
+    )),
+    group("Guard probes", t.hookProbesCorrect + "/" + t.hookProbes + " correct", "ok", hBody(
+      el("p", null, "Each cycle probed .tirion/hooks/pre-tool-use.mjs: editing AGENTS.md was allowed (exit 0); editing package.json and a shell rm -rf lib were blocked (exit 2)."),
+    )),
+    group("Shift #1 untouched", "kept", "neutral", hBody(
+      el("p", null, "Shift #2 wrote its own log, checkpoint and report. Shift #1's runs/shift.jsonl and reports/nightshift-morning-report.md were not modified."),
+    )),
+  ];
+  setContent($("#shift2-honest"), honest);
+
+  const tbody = $("#cycle-table-2 tbody");
+  tbody.replaceChildren();
+  for (const c of n.cycles) {
+    const tr = el("tr");
+    const cells = [
+      String(c.cycle).padStart(2, "0"),
+      c.startedWat,
+      c.duration,
+      c.defaultFindings + " / " + (c.prBranchFindings ?? "—"),
+      String(c.briefKeeperPrs),
+      c.rotatingRepo + " (" + c.rotatingFindings + ")",
+      c.hookCorrect + "/" + c.hookProbes,
+    ];
+    for (const v of cells) tr.append(el("td", "mono", v));
+    const st = el("td");
+    st.append(statusSpan(c.status === "completed" && c.errors === 0 ? "ok" : "bad", c.status));
+    tr.append(st);
+    tbody.append(tr);
+  }
+}
+
+async function loadNightShift2() {
+  try {
+    const res = await fetch("/data/nightshift-2.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("nightshift-2.json " + res.status);
+    renderNightShift2(await res.json());
+    setupReveal();
+  } catch (err) {
+    console.error(err);
+  }
+}
+void loadNightShift2().catch((err) => console.error(err));

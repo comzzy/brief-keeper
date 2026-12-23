@@ -5,8 +5,8 @@
  * target repository and runs the deterministic instruction-file check, the
  * Reviewer agent triages the findings, tirion_fix repairs the confirmed drift
  * in instruction files only, verify_and_gate re-runs the check and consults
- * the SonarQube quality gate, open_pr_and_queue pushes and opens an
- * idempotent pull request queued for human approval, and morning_report
+ * the SonarQube quality gate and open issues, open_pr_and_queue pushes and opens an
+ * idempotent pull request queued for human approval (refused when the SonarQube gate failed), and morning_report
  * renders the shift report.
  *
  * Crash safety: every tool step persists its full evidence to a shared run
@@ -41,7 +41,7 @@ import {
 import { runDeterministicCheck } from "./checker.mjs";
 import { ApprovalInbox, IdempotencyJournal, makeFindingKey } from "./idempotency.mjs";
 import { writeMorningReports } from "./report.mjs";
-import { checkSonarQualityGate } from "./sonar.mjs";
+import { checkSonarQualityGate, fetchOpenSonarIssues } from "./sonar.mjs";
 import { DEFAULT_ALLOWED_FILES } from "./tirion-guard.mjs";
 
 /** Provider id agents name in `model`, and the default model behind it. */
@@ -713,7 +713,7 @@ function createTirionFixTool(resolved) {
 function createVerifyAndGateTool(resolved) {
   return tool({
     name: STEP_IDS.verify,
-    description: "Re-runs the deterministic check on the fix branch, compares before/after, and consults the SonarQube quality gate without faking results.",
+    description: "Re-runs the deterministic check on the fix branch, compares before/after, and consults the SonarQube quality gate and open issues without faking results.",
     inputSchema: { type: "object", additionalProperties: true },
     async execute() {
       const context = readRunContext(resolved.workDir, resolved.runId);
@@ -727,12 +727,16 @@ function createVerifyAndGateTool(resolved) {
           : join(resolved.workDir, "sandboxes", resolved.repo.replace(/[^A-Za-z0-9._-]+/g, "-"));
       const after = runDeterministicCheck(repoDir);
       const comparison = buildCommandComparison(scoutCheck, after);
+      const sonarProjectKey =
+        typeof resolved.sonarProjectKey === "string" ? resolved.sonarProjectKey : process.env.SONAR_PROJECT_KEY;
+      const sonarToken = typeof process.env.SONAR_TOKEN === "string" ? process.env.SONAR_TOKEN : undefined;
       const sonar = await checkSonarQualityGate({
-        projectKey: typeof resolved.sonarProjectKey === "string" ? resolved.sonarProjectKey : process.env.SONAR_PROJECT_KEY,
+        projectKey: sonarProjectKey,
         branch: typeof fixEvidence.branch === "string" ? fixEvidence.branch : undefined,
-        token: typeof process.env.SONAR_TOKEN === "string" ? process.env.SONAR_TOKEN : undefined,
+        token: sonarToken,
       });
-      const evidence = { step: STEP_IDS.verify, at: nowIso(), before: scoutCheck, after, comparison, sonar };
+      const sonarIssues = await fetchOpenSonarIssues({ projectKey: sonarProjectKey, token: sonarToken });
+      const evidence = { step: STEP_IDS.verify, at: nowIso(), before: scoutCheck, after, comparison, sonar, sonarIssues };
       saveStepEvidence(resolved.workDir, resolved.runId, STEP_IDS.verify, evidence);
       if (comparison.findingsDropped < 0) {
         addRunWarning(resolved.workDir, resolved.runId, `Deterministic findings increased after the fix (${comparison.findingsBefore} -> ${comparison.findingsAfter}).`);
@@ -746,6 +750,12 @@ function createVerifyAndGateTool(resolved) {
           findingsDropped: comparison.findingsDropped,
         },
         sonar: { status: sonar.status, passed: sonar.passed, reason: sonar.reason },
+        sonarIssues: {
+          status: sonarIssues.status,
+          total: sonarIssues.total,
+          issues: sonarIssues.issues,
+          reason: sonarIssues.reason,
+        },
       };
     },
   });
@@ -857,6 +867,35 @@ function createOpenPrAndQueueTool(resolved) {
         const result = { ...(isRecord(existing) ? existing : {}), findingKey, branch, replayed: true };
         saveStepEvidence(resolved.workDir, resolved.runId, STEP_IDS.pr, result);
         return result;
+      }
+      if (isRecord(verify.sonar) && verify.sonar.passed === false) {
+        const sonarReason =
+          typeof verify.sonar.reason === "string" && verify.sonar.reason.trim() !== ""
+            ? verify.sonar.reason.trim()
+            : "SonarQube quality gate did not pass";
+        const reason = `SonarQube quality gate failed (${typeof verify.sonar.status === "string" ? verify.sonar.status : "failed"}): ${sonarReason}. The fix branch was not pushed and no pull request was opened.`;
+        const blockedInbox = new ApprovalInbox(join(resolved.workDir, "state", "approval-inbox.json"));
+        const blockedApproval = queueApprovalOnce(blockedInbox, {
+          kind: "needs_human",
+          repo: resolved.repo,
+          branch,
+          findingKey,
+          status: "needs_human",
+          reason,
+        });
+        addRunWarning(resolved.workDir, resolved.runId, reason);
+        const blocked = {
+          blocked: true,
+          status: "blocked_by_sonar",
+          reason,
+          repo: resolved.repo,
+          branch,
+          findingKey,
+          approvalId: blockedApproval.id,
+          approvalStatus: blockedApproval.status,
+        };
+        saveStepEvidence(resolved.workDir, resolved.runId, STEP_IDS.pr, blocked);
+        return blocked;
       }
       const repoDir =
         typeof scout.repoDir === "string" && scout.repoDir !== ""

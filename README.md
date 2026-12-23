@@ -11,14 +11,17 @@ Built for the **WeMakeDevs Night Shift** hackathon using **Tirion**, **Omega** (
 - **Demo video (YouTube):** https://youtu.be/iO3lLKPbans
 - **Live site (Morning Report + live scan):** https://brief-keeper.vercel.app
 - **SonarQube Cloud dashboard:** https://sonarcloud.io/project/overview?id=comzzy_brief-keeper (quality gate passing)
-- **SonarQube → Tirion remediation loop (Dec 22, 2026):** SonarQube Cloud reported 12 open code smells (8× `javascript:S8786` super-linear regexes, 4× `Web:S6845` `tabindex` on `<pre>`). Tirion (`tirion --mode build --format result-json`) fixed all 8 regex smells with behavior-preserving edits; its `role="region"` approach left the 4 `tabindex` smells, which were then removed by hand. Result verified on SonarQube Cloud: 0 bugs, 0 vulnerabilities, 0 hotspots, 0 code smells, 0.0% duplication, quality gate `OK`. All 28 tests pass.
+- **SonarQube → Tirion remediation loop (Dec 22, 2026):** SonarQube Cloud reported 12 open code smells (8× `javascript:S8786` super-linear regexes, 4× `Web:S6845` `tabindex` on `<pre>`). Tirion (`tirion --mode build --format result-json`) fixed all 8 regex smells with behavior-preserving edits; its `role="region"` approach left the 4 `tabindex` smells, which were then removed by hand. Result verified on SonarQube Cloud: 0 bugs, 0 vulnerabilities, 0 hotspots, 0 code smells, 0.0% duplication, quality gate `OK`. All 33 tests pass.
 - **Pull requests opened by Brief Keeper (3 live, all open, instruction files only, waiting for human review):**
   - https://github.com/comzzy/gitlab/pull/1 — `comzzy/gitlab` (fork of `semantic-release/gitlab`): repaired the Node.js version (`20.8.1+` → `>= 26.13`), the `src/` path (→ `lib/`) and the nonexistent `npm run format:check` script; `npx semantic-release --no-ci` skipped as `skipped_unsafe`. Crash-resume proof run.
   - https://github.com/comzzy/axios/pull/1 — `comzzy/axios` (fork of `axios/axios`): repaired `npm run lint:check` → `npm run lint` and `npm run test:unit` → `npm run test:vitest:unit`; `npm publish` skipped as `skipped_unsafe`.
   - https://github.com/comzzy/marked/pull/1 — `comzzy/marked` (fork of `markedjs/marked`): repaired `Node.js Version: 16+` → `>= 20` and `npm run test:units` → `npm run test:unit`; `npm publish` skipped as `skipped_unsafe`. The `source/` path was routed to `needs_human` by the Reviewer and is left for a person.
 - **Unattended 6h 29m Night Shift (`bk-shift-20261222`):** 19/19 cycles, 0 errors — [reports/nightshift-morning-report.md](reports/nightshift-morning-report.md)
+- **Unattended 10h 05m Night Shift #2 (`bk-shift-20261223`):** 31/31 cycles, 0 errors, 31/31 git pushes, one process launch — [reports/nightshift-morning-report-2.md](reports/nightshift-morning-report-2.md)
+- **Both shifts combined:** 6h 29m 41s (19 cycles) + 10h 05m 08s (31 cycles) = **16h 34m 49s unattended across 50 cycles**, with 0 errors recorded in either shift.
 - **Crash proof:** see *Pull-the-Plug Crash & Resume Test* below and *Crash & Resume Audit* in [reports/morning-report.md](reports/morning-report.md)
 - **Unattended shift log:** [runs/shift.jsonl](runs/shift.jsonl) (one JSON line per event, pushed to `main` every cycle)
+- **Shift #2 log:** [runs/shift-2.jsonl](runs/shift-2.jsonl) and checkpoint [runs/nightshift-state-2.json](runs/nightshift-state-2.json) (Shift #1 files are kept unchanged)
 
 ---
 
@@ -54,13 +57,15 @@ Existing linters only flag drift without running the documented commands, fixing
   ▼
 4. verify_and_gate (Re-execution + SonarQube Quality Gate)
    ├─ Reruns documented commands on the fix branch to prove exit codes improved
-   └─ Queries SonarQube Cloud /api/qualitygates/project_status (honestly records not_configured when unset — never fakes a pass)
+   ├─ Queries SonarQube Cloud /api/qualitygates/project_status (honestly records not_configured when unset — never fakes a pass)
+   └─ Queries SonarQube Cloud /api/issues/search?componentKeys=<key>&resolved=false&ps=20 so Omega reads the open issues behind the gate status
   │
   ▼
 5. open_pr_and_queue (Idempotent PR + Human Approval Inbox)
    ├─ Checks state/idempotency-journal.json (SHA-256 key of repo + branch + findingHash)
    ├─ If already opened, replays the saved PR URL — zero duplicate PRs after crash/resume
-   └─ Otherwise opens ONE PR via gh pr create and queues it in state/approval-inbox.json (never auto-merges)
+   ├─ Otherwise opens ONE PR via gh pr create and queues it in state/approval-inbox.json (never auto-merges)
+   └─ Hard SonarQube gate: if verify_and_gate recorded sonar.passed === false, nothing is pushed or opened; the step returns { blocked: true, status: "blocked_by_sonar", reason } and queues a needs_human item in state/approval-inbox.json
   │
   ▼
 6. morning_report (Candid Markdown & HTML Morning Report)
@@ -123,7 +128,7 @@ Continuous mode automatically resumes any interrupted checkpoint in `state/crash
 
 - `src/checker.mjs` — Deterministic `AGENTS.md` parser, repo comparator, and safe command runner
 - `src/tirion-guard.mjs` & `.tirion/hooks/pre-tool-use.mjs` — `PreToolUse` hook restricting edits to instruction files
-- `src/sonar.mjs` — SonarQube Cloud quality gate client
+- `src/sonar.mjs` — SonarQube Cloud quality gate client and open-issues lookup (`fetchOpenSonarIssues`)
 - `src/idempotency.mjs` — Atomic JSON `IdempotencyJournal` and `ApprovalInbox`
 - `src/report.mjs` — Candid Markdown & HTML Morning Report renderer
 - `src/workflow.mjs` — 6-step `@future-agi/omega-core` durable workflow with checkpointing and resume

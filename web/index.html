@@ -29,7 +29,7 @@
           <span class="brand-name">Brief Keeper</span>
         </a>
         <nav class="nav" aria-label="Report sections">
-          <a href="#shift">6h shift</a>
+          <a href="#shift">Shifts</a>
           <a href="#prs">3 PRs</a>
           <a href="#live">Live scan</a>
           <a href="#replay">Replay</a>
@@ -89,6 +89,36 @@
           <div class="diff-bar"><span class="diff-meta mono">Cycle timeline · 19 cycles · times in WAT</span></div>
           <div class="table-wrap">
             <table class="cycles" id="cycle-table">
+              <thead>
+                <tr><th scope="col">Cycle</th><th scope="col">Started</th><th scope="col">Duration</th><th scope="col">comzzy/gitlab findings<br />default / PR #1 branch</th><th scope="col">Brief Keeper PRs</th><th scope="col">Rotating repo</th><th scope="col">Hook probes</th><th scope="col">Status</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="section wrap" id="shift-2">
+        <div class="section-head reveal">
+          <p class="kicker mono"><span class="dot ok"></span> Unattended Night Shift #2 · <span class="mono">bk-shift-20261223</span></p>
+          <h2>10h 05m alone, 31 of 31 cycles done</h2>
+          <p class="section-sub">From 20:58:40 WAT on 22 Dec 2026 to 07:03:47 WAT on 23 Dec 2026, Brief Keeper ran a second, longer shift with nobody watching and one process launch. Together with Shift #1 (6h 29m 41s, 19 cycles), that is <strong>16h 34m 49s unattended across 50 cycles</strong>. Every number here comes from <a href="https://github.com/comzzy/brief-keeper/blob/main/reports/nightshift-morning-report-2.md" target="_blank" rel="noopener">reports/nightshift-morning-report-2.md</a>, <a href="https://github.com/comzzy/brief-keeper/blob/main/runs/nightshift-state-2.json" target="_blank" rel="noopener">runs/nightshift-state-2.json</a> and <a href="https://github.com/comzzy/brief-keeper/blob/main/runs/shift-2.jsonl" target="_blank" rel="noopener">runs/shift-2.jsonl</a>.</p>
+        </div>
+        <ul class="metrics shift-metrics reveal" id="shift2-metrics" aria-label="Night Shift #2 results"></ul>
+        <div class="shift-grid">
+          <dl class="kv reveal" id="shift2-kv"></dl>
+          <div class="shift-side reveal">
+            <p class="kicker mono">Repositories scanned</p>
+            <ul class="repo-list mono" id="shift2-repos"></ul>
+            <p class="kicker mono">SonarQube gate in the pipeline</p>
+            <ul class="repo-list mono" id="shift2-sonar"></ul>
+          </div>
+        </div>
+        <div class="honest shift-honest reveal" id="shift2-honest"></div>
+        <div class="timeline reveal">
+          <div class="diff-bar"><span class="diff-meta mono">Cycle timeline · 31 cycles · times in WAT</span></div>
+          <div class="table-wrap">
+            <table class="cycles" id="cycle-table-2">
               <thead>
                 <tr><th scope="col">Cycle</th><th scope="col">Started</th><th scope="col">Duration</th><th scope="col">comzzy/gitlab findings<br />default / PR #1 branch</th><th scope="col">Brief Keeper PRs</th><th scope="col">Rotating repo</th><th scope="col">Hook probes</th><th scope="col">Status</th></tr>
               </thead>
