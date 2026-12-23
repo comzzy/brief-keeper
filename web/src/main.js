@@ -1039,6 +1039,24 @@ load()
   });
 
 /* Shared renderers for the Night Shift sections (Shift #1 and Shift #2). */
+function shiftDetailRows(s, t, text) {
+  return [
+    ["Shift", s.runId],
+    ["Status", s.status],
+    ["Started", text.started],
+    ["Finished", text.finished],
+    ["Elapsed", s.elapsed + " (" + s.elapsedMinutes + " min)"],
+    ["Cycle spacing", "about " + s.intervalMinutes + " minutes"],
+    ["Process launches", text.launches],
+    ["Git pushes", s.pushesAttempted + " attempted, " + s.pushesFailed + " failed"],
+    ["Safe commands", t.commandsPassed + " passed, " + t.commandsFailed + " failed"],
+    ["Omega Reviewer runs", text.reviewer],
+    ["Duplicate PR detections", String(t.duplicatePrDetections)],
+    ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
+    ["Log entries", s.logEntries + " for this run in " + text.logFile],
+  ];
+}
+
 function fillKeyValues(selector, rows) {
   const frag = document.createDocumentFragment();
   for (const [k, v] of rows) {
@@ -1104,21 +1122,13 @@ function renderNightShift(n) {
     metricItem(String(t.repoChecks), "checks", "Repository checks · " + t.findings + " drift findings recorded"),
     metricItem("Passed", "", "SonarQube Cloud quality gate on comzzy/brief-keeper"),
   );
-  const rows = [
-    ["Shift", s.runId],
-    ["Status", s.status],
-    ["Started", "22 Dec 2026, " + s.startedWat],
-    ["Finished", "22 Dec 2026, " + s.finishedWat],
-    ["Elapsed", s.elapsed + " (" + s.elapsedMinutes + " min)"],
-    ["Cycle spacing", "about " + s.intervalMinutes + " minutes"],
-    ["Process launches", s.launches + " (initial + 1 watchdog resume after cycle 1)"],
-    ["Git pushes", s.pushesAttempted + " attempted, " + s.pushesFailed + " failed"],
-    ["Safe commands", t.commandsPassed + " passed, " + t.commandsFailed + " failed"],
-    ["Omega Reviewer runs", t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed (fell back to deterministic findings)"],
-    ["Duplicate PR detections", String(t.duplicatePrDetections)],
-    ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
-    ["Log entries", s.logEntries + " for this run in runs/shift.jsonl"],
-  ];
+  const rows = shiftDetailRows(s, t, {
+    started: "22 Dec 2026, " + s.startedWat,
+    finished: "22 Dec 2026, " + s.finishedWat,
+    launches: s.launches + " (initial + 1 watchdog resume after cycle 1)",
+    reviewer: t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed (fell back to deterministic findings)",
+    logFile: "runs/shift.jsonl",
+  });
   fillKeyValues("#shift-kv", rows);
 
   fillRepoList("#shift-repos", s.reposScanned);
@@ -1218,21 +1228,13 @@ function renderNightShift2(n) {
     metricItem(String(t.repoChecks), "checks", "Repository checks · " + t.findings + " drift findings recorded"),
     metricItem("Passed", "", "SonarQube Cloud quality gate on comzzy/brief-keeper"),
   );
-  const rows = [
-    ["Shift", s.runId],
-    ["Status", s.status],
-    ["Started", s.startedDateWat + ", " + s.startedWat],
-    ["Finished", s.finishedDateWat + ", " + s.finishedWat],
-    ["Elapsed", s.elapsed + " (" + s.elapsedMinutes + " min)"],
-    ["Cycle spacing", "about " + s.intervalMinutes + " minutes"],
-    ["Process launches", s.launches + " (initial launch, no relaunch needed)"],
-    ["Git pushes", s.pushesAttempted + " attempted, " + s.pushesFailed + " failed"],
-    ["Safe commands", t.commandsPassed + " passed, " + t.commandsFailed + " failed"],
-    ["Omega Reviewer runs", t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed"],
-    ["Duplicate PR detections", String(t.duplicatePrDetections)],
-    ["Tirion repair runs", t.tirionRuns + " (drift already fixed in PR #1; third-party repos scanned read-only)"],
-    ["Log entries", s.logEntries + " for this run in runs/shift-2.jsonl"],
-  ];
+  const rows = shiftDetailRows(s, t, {
+    started: s.startedDateWat + ", " + s.startedWat,
+    finished: s.finishedDateWat + ", " + s.finishedWat,
+    launches: s.launches + " (initial launch, no relaunch needed)",
+    reviewer: t.reviewerRuns + " succeeded, " + t.reviewerFailures + " failed",
+    logFile: "runs/shift-2.jsonl",
+  });
   fillKeyValues("#shift2-kv", rows);
 
   fillRepoList("#shift2-repos", s.reposScanned);
